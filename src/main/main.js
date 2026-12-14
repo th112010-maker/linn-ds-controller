@@ -59,7 +59,20 @@ function createWindow() {
   win.webContents.on('render-process-gone', endPlayback);
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
+  win.webContents.on('context-menu', (_e, params) => showEditMenu(params));
   win.loadFile(PAGE);
+}
+
+/** 輸入欄位的右鍵選單；Electron 本身沒有提供。 */
+function showEditMenu({ isEditable, editFlags, menuSourceType, x, y }) {
+  if (!isEditable) return;
+  Menu.buildFromTemplate([
+    { role: 'cut', label: t('剪下'), enabled: editFlags.canCut },
+    { role: 'copy', label: t('複製'), enabled: editFlags.canCopy },
+    { role: 'paste', label: t('貼上'), enabled: editFlags.canPaste },
+    { type: 'separator' },
+    { role: 'selectAll', label: t('全選'), enabled: editFlags.canSelectAll },
+  ]).popup({ window: win, ...(menuSourceType === 'keyboard' ? { x, y } : {}) });
 }
 
 // ---- YouTube 播放器與電腦的聲音 --------------------------------------------

@@ -436,6 +436,10 @@
   "下一部影片": "Next video",
   "停止並關閉影片": "Stop and close the video",
 
+  "剪下": "Cut",
+  "複製": "Copy",
+  "貼上": "Paste",
+  "全選": "Select all",
   "LINN DS 控制器：排程執行中": "LINN DS Controller: schedules active",
   "開啟 LINN DS 控制器": "Open LINN DS Controller",
   "結束（排程會停止執行）": "Quit (schedules will stop)",
