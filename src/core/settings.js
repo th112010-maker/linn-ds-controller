@@ -1,0 +1,97 @@
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const { expandRanges } = require('./ranges');
+const { normalizeSchedule, normalizeSkip } = require('./schedule');
+const { LANGUAGES, fail } = require('./i18n');
+
+const DEFAULTS = {
+  scanRanges: ['192.168.99.0/24'],
+  scanOnStart: true,
+  linnPort: 55178,
+  eventPort: 0,
+  volumeCap: 100,
+  linnOnly: true,
+  theme: 'dark',
+  language: 'system', // system 跟隨作業系統、zh-Hant、en
+  clickAction: 'now', // 點選曲目時：now 立即播放、next 排下一首、end 加到最後
+  folderView: 'grid', // 音樂庫「資料夾」的檢視：grid 縮圖、list 檔案管理員
+  selected: '',
+  known: [], // [{ udn, location, kind }]
+  schedules: [],
+  skipDates: [], // [{ from, to }] 不播放的日期
+  scheduleRuns: {}, // { 排程 id: { started, ended } } 最近一次執行的日期
+  positions: {}, // { 播放器 udn: { uri, seconds } } 佇列最後播放的位置，供排程接續
+  keepAwake: true,
+};
+
+const port = (v, min) => {
+  const n = Number(v);
+  if (!Number.isInteger(n) || n < min || n > 65535) throw fail('連接埠「{0}」不正確', v);
+  return n;
+};
+
+const CHECK = {
+  scanRanges: (v) => { const list = v.map((x) => String(x).trim()).filter(Boolean); expandRanges(list); return list; },
+  scanOnStart: Boolean,
+  linnOnly: Boolean,
+  linnPort: (v) => port(v, 1),
+  eventPort: (v) => port(v, 0),
+  volumeCap: (v) => {
+    const n = Number(v);
+    if (!Number.isInteger(n) || n < 1 || n > 100) throw fail('音量上限需介於 1 到 100');
+    return n;
+  },
+  theme: (v) => (['system', 'light', 'dark'].includes(v) ? v : 'dark'),
+  language: (v) => (LANGUAGES.includes(v) ? v : 'system'),
+  clickAction: (v) => (['now', 'next', 'end'].includes(v) ? v : 'now'),
+  folderView: (v) => (v === 'list' ? 'list' : 'grid'),
+  selected: String,
+  schedules: (v) => v.map(normalizeSchedule),
+  skipDates: normalizeSkip,
+  scheduleRuns: (v) => ({ ...v }),
+  positions: (v) => ({ ...v }),
+  keepAwake: Boolean,
+  known: (v) => v.filter((k) => k && typeof k.udn === 'string' && /^http:\/\//i.test(k.location)),
+};
+
+// 讀取設定檔時，清單中個別損壞的項目只略過該項。
+const LOAD = {
+  schedules: (v) => v.flatMap((s) => { try { return [normalizeSchedule(s)]; } catch { return []; } }),
+  skipDates: (v) => v.flatMap((r) => { try { return normalizeSkip([r]); } catch { return []; } }),
+};
+
+class Settings {
+  /** @param file 設定檔路徑；省略則只存在記憶體（測試用） */
+  constructor(file) {
+    this.file = file;
+    this.data = structuredClone(DEFAULTS);
+    if (!file) return;
+    let saved = {};
+    try { saved = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {}
+    for (const key of Object.keys(DEFAULTS)) {
+      if (key in saved) try { this.data[key] = (LOAD[key] || CHECK[key])(saved[key]); } catch {}
+    }
+    // 2.0 的介面以深色為準；1.x 沒有改過外觀（預設跟隨系統）的設定一併換成深色。
+    if (!('clickAction' in saved) && this.data.theme === 'system') this.data.theme = 'dark';
+  }
+
+  get(key) { return this.data[key]; }
+
+  /** 全部驗證通過才會寫入。 */
+  update(patch) {
+    const next = {};
+    for (const [key, value] of Object.entries(patch)) if (Object.hasOwn(CHECK, key)) next[key] = CHECK[key](value);
+    Object.assign(this.data, next);
+    if (this.file) {
+      fs.mkdirSync(path.dirname(this.file), { recursive: true });
+      fs.writeFileSync(`${this.file}.tmp`, JSON.stringify(this.data, null, 2));
+      fs.renameSync(`${this.file}.tmp`, this.file);
+    }
+    return this.public();
+  }
+
+  public() { const { known, schedules, skipDates, scheduleRuns, positions, ...rest } = this.data; return rest; }
+}
+
+module.exports = { Settings, DEFAULTS };

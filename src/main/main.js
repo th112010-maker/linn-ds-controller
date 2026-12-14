@@ -1,0 +1,229 @@
+'use strict';
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const { app, BrowserWindow, ipcMain, Menu, nativeTheme, Notification, powerSaveBlocker, screen, Tray } = require('electron');
+const { Controller } = require('../core/controller');
+const { Scheduler } = require('../core/scheduler');
+const { Settings } = require('../core/settings');
+const { setLanguage, getLanguage, resolveLanguage, strings, t, fail } = require('../core/i18n');
+
+const PAGE = path.join(__dirname, '../renderer/index.html');
+const PAGE_URL = pathToFileURL(PAGE).href;
+
+let win;
+let controller;
+let settings;
+let scheduler;
+let tray;
+let blocker;
+let backgroundNoticeShown = false;
+
+/** 合併短時間內的多次更新，避免介面被每秒數十次的狀態變動洗版。 */
+function throttle(fn, ms) {
+  let timer;
+  return () => { timer ??= setTimeout(() => { timer = undefined; fn(); }, ms); };
+}
+
+const send = (channel, data) => { if (win && !win.isDestroyed()) win.webContents.send(channel, data); };
+
+const TITLE_BAR = 52; // 與 style.css 的 --bar 相同
+const overlay = () => ({ color: nativeTheme.shouldUseDarkColors ? '#0c0f14' : '#e9ebef', symbolColor: nativeTheme.shouldUseDarkColors ? '#f2f3f5' : '#1b1e24', height: TITLE_BAR - 1 });
+
+function createWindow() {
+  if (win) {
+    if (win.isMinimized()) win.restore();
+    win.show();
+    win.focus();
+    return;
+  }
+  const area = screen.getPrimaryDisplay().workAreaSize;
+  win = new BrowserWindow({
+    width: Math.min(1480, area.width),
+    height: Math.min(900, area.height),
+    minWidth: 980,
+    minHeight: 640,
+    show: false,
+    title: t('LINN DS 控制器'),
+    backgroundColor: overlay().color,
+    // 標題列由介面自己畫，視窗按鈕仍由系統提供。
+    titleBarStyle: 'hidden',
+    ...(process.platform === 'darwin' ? { trafficLightPosition: { x: 18, y: 19 } } : { titleBarOverlay: overlay() }),
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false,
+      enableBlinkFeatures: 'LangAttributeAwareFormControlUI' },
+  });
+  win.once('ready-to-show', () => win.show());
+  win.on('closed', () => { win = null; });
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', (e) => e.preventDefault());
+  win.loadFile(PAGE);
+}
+
+// ---- 背景執行 -------------------------------------------------------------
+
+// 登入時自動啟動只支援安裝後的 Windows 與 macOS 版本。
+const AUTO_START = { args: ['--hidden'] };
+const canAutoStart = app.isPackaged && ['win32', 'darwin'].includes(process.platform);
+const startedHidden = () => process.argv.includes('--hidden') || (process.platform === 'darwin' && app.getLoginItemSettings().wasOpenedAtLogin);
+
+const scheduleState = () => ({
+  ...scheduler.list(), keepAwake: settings.get('keepAwake'), autoStart: canAutoStart ? app.getLoginItemSettings(AUTO_START).openAtLogin : null,
+});
+
+function notify(title, body) {
+  if (!Notification.isSupported()) return;
+  const n = new Notification({ title, body });
+  n.on('click', createWindow);
+  n.show();
+}
+
+function labelTray() {
+  tray.setToolTip(t('LINN DS 控制器：排程執行中'));
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: t('開啟 LINN DS 控制器'), click: createWindow },
+    { type: 'separator' },
+    { label: t('結束（排程會停止執行）'), click: () => app.quit() },
+  ]));
+}
+
+function applyLanguage() {
+  setLanguage(resolveLanguage(settings.get('language'), app.getPreferredSystemLanguages()));
+  if (tray) labelTray();
+}
+
+/** 有啟用的排程時，在系統匣顯示圖示並避免電腦自動睡眠；沒有時全部收回。 */
+function syncBackground() {
+  const active = scheduler.active;
+  if (active && !tray) {
+    tray = new Tray(path.join(__dirname, process.platform === 'darwin' ? 'trayTemplate.png' : 'tray.png'));
+    labelTray();
+    tray.on('click', () => { if (process.platform !== 'darwin') createWindow(); });
+  } else if (!active && tray) {
+    tray.destroy();
+    tray = null;
+  }
+  const awake = active && settings.get('keepAwake');
+  if (awake && blocker === undefined) blocker = powerSaveBlocker.start('prevent-app-suspension');
+  if (!awake && blocker !== undefined) { powerSaveBlocker.stop(blocker); blocker = undefined; }
+}
+
+const handlers = {
+  state: () => ({
+    devices: controller.deviceList(), servers: controller.serverList(), scan: controller.scanState,
+    settings: settings.public(), schedules: scheduleState(), version: app.getVersion(), language: getLanguage(),
+  }),
+  lists: (udn) => controller.device(udn).lists(),
+  command: async (udn, name, args) => { const r = await controller.command(udn, name, args); return r ?? null; },
+  select: (udn) => { controller.focus(udn); settings.update({ selected: udn }); },
+  browse: (udn, id, start) => controller.server(udn).browse(id, start),
+  categories: (udn) => controller.server(udn).categories(),
+  peek: (udn, id) => controller.server(udn).peek(id),
+  search: (udn, text, start) => controller.server(udn).search(text, start),
+  enqueue: (device, server, items, mode) => controller.enqueue(device, server, items, mode),
+  reload: () => { win?.webContents.reload(); }, // 頁面自己不能換頁（見 will-navigate）
+  scan: () => { controller.scan().catch((e) => console.error(e.message)); },
+  cancelScan: () => controller.cancelScan(),
+  addManual: (text) => controller.addManual(text),
+  forget: (udn) => controller.forget(udn),
+  saveSchedule: (schedule) => scheduler.save(schedule),
+  enableSchedule: (id, enabled) => scheduler.setEnabled(id, enabled),
+  removeSchedule: (id) => scheduler.remove(id),
+  runSchedule: (id) => scheduler.runNow(id),
+  saveSkipDates: (list) => scheduler.saveSkip(list),
+  setAutoStart: (on) => {
+    if (!canAutoStart) throw fail('這個版本不支援登入時自動啟動');
+    app.setLoginItemSettings({ openAtLogin: Boolean(on), ...AUTO_START });
+    send('schedules', scheduleState());
+  },
+  saveSettings: (patch) => {
+    const saved = settings.update(patch);
+    nativeTheme.themeSource = saved.theme;
+    applyLanguage();
+    syncBackground();
+    send('schedules', scheduleState());
+    send('devices', controller.deviceList());
+    return saved;
+  },
+};
+
+const trusted = (event) => event.senderFrame?.url.split(/[?#]/)[0] === PAGE_URL;
+
+function registerIpc() {
+  // 介面載入時就要知道語言，才不會先閃過另一種文字，所以這一項是同步的。
+  ipcMain.on('language', (event) => { event.returnValue = trusted(event) ? { language: getLanguage(), strings: strings() } : null; });
+  for (const [name, fn] of Object.entries(handlers)) {
+    ipcMain.handle(name, async (event, ...args) => {
+      if (!trusted(event)) return { ok: false, error: t('不允許的來源') };
+      try {
+        return { ok: true, value: await fn(...args) };
+      } catch (e) {
+        return { ok: false, error: friendly(e) };
+      }
+    });
+  }
+}
+
+function friendly(e) {
+  const text = {
+    ECONNREFUSED: '裝置拒絕連線', ECONNRESET: '與裝置的連線中斷', EHOSTUNREACH: '無法連到裝置，請檢查網路或路由設定',
+    ENETUNREACH: '無法連到該網段，請檢查路由設定', ENOTFOUND: '找不到這個主機名稱',
+  }[e.code];
+  return text ? t(text) : e.message;
+}
+
+function buildMenu() {
+  if (process.platform !== 'darwin') return Menu.setApplicationMenu(null);
+  return Menu.setApplicationMenu(Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]));
+}
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => { if (scheduler) createWindow(); });
+  app.setAppUserModelId('local.linn-ds-controller'); // Windows 通知需要
+  settings = new Settings(path.join(app.getPath('userData'), 'settings.json'));
+  applyLanguage();
+  // 日期欄位的提示字由 Chromium 提供，只能在啟動時決定語言；其他文字都能隨時切換。
+  app.commandLine.appendSwitch('lang', getLanguage() === 'en' ? 'en-GB' : 'zh-TW');
+
+  nativeTheme.on('updated', () => { if (win && process.platform !== 'darwin') win.setTitleBarOverlay(overlay()); });
+
+  app.whenReady().then(async () => {
+    nativeTheme.themeSource = settings.get('theme');
+    controller = new Controller(settings, { log: (m) => { if (!app.isPackaged) console.log(m); } });
+    controller.on('devices', throttle(() => send('devices', controller.deviceList()), 80));
+    controller.on('servers', throttle(() => send('servers', controller.serverList()), 80));
+    controller.on('scan', throttle(() => send('scan', controller.scanState), 80));
+    scheduler = new Scheduler(controller, settings, { log: (m) => { if (!app.isPackaged) console.log(m); } });
+    scheduler.on('change', () => { syncBackground(); send('schedules', scheduleState()); });
+    scheduler.on('failed', ({ name, text }) => notify(t('排程「{0}」', name), text));
+    registerIpc();
+    buildMenu();
+    syncBackground();
+    // 登入時自動啟動且有排程要執行，就不打擾使用者，只留在系統匣。
+    if (!startedHidden() || !scheduler.active) createWindow();
+    await controller.start();
+    scheduler.start();
+  });
+
+  app.on('activate', () => { if (!win && scheduler) createWindow(); });
+  let stopping = false;
+  app.on('window-all-closed', () => {
+    if (stopping) {
+      app.quit(); // 已經在結束了，不能因為有排程就留在背景
+    } else if (scheduler?.active) {
+      if (!backgroundNoticeShown) notify(t('排程仍在背景執行'), t('要完全結束程式，請在系統匣的圖示按右鍵選「結束」。'));
+      backgroundNoticeShown = true;
+    } else if (process.platform !== 'darwin') {
+      app.quit();
+    }
+  });
+
+  // 結束前取消事件訂閱，釋放裝置端的資源；最多等 2 秒。
+  app.on('before-quit', (e) => {
+    if (stopping || !controller) return;
+    stopping = true;
+    e.preventDefault();
+    scheduler?.stop();
+    Promise.race([controller.stop(), new Promise((r) => setTimeout(r, 2000))]).catch(() => {}).finally(() => app.quit());
+  });
+}

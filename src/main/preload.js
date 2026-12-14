@@ -1,0 +1,19 @@
+'use strict';
+const { contextBridge, ipcRenderer } = require('electron');
+
+const METHODS = ['state', 'lists', 'command', 'select', 'browse', 'search', 'categories', 'peek', 'enqueue', 'scan', 'cancelScan', 'addManual', 'forget', 'saveSettings', 'reload',
+  'saveSchedule', 'enableSchedule', 'removeSchedule', 'runSchedule', 'saveSkipDates', 'setAutoStart'];
+const EVENTS = ['devices', 'servers', 'scan', 'schedules'];
+
+const api = Object.fromEntries(METHODS.map((name) => [name, async (...args) => {
+  const r = await ipcRenderer.invoke(name, ...args);
+  if (!r.ok) throw new Error(r.error);
+  return r.value;
+}]));
+api.on = (event, callback) => {
+  if (EVENTS.includes(event)) ipcRenderer.on(event, (_e, data) => callback(data));
+};
+
+api.i18n = ipcRenderer.sendSync('language');
+
+contextBridge.exposeInMainWorld('linn', api);

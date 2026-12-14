@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src http: https: data:; base-uri 'none'; form-action 'none'">
+<title>LINN DS 控制器</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="i18n.js" blocking="render"></script>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" class="sprite">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M5 5v14l10-7zM16 5h3v14h-3z"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M19 5v14L9 12zM5 5h3v14H5z"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24" class="line"><path d="M17 3l3.5 3.5L17 10M20 6.5H7a3.5 3.5 0 0 0-3.5 3.5v1.5M7 21l-3.5-3.5L7 14M4 17.500h13a3.5 3.500 0 0 0 3.500-3.500v-1.500"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24" class="line"><path d="M3 7h3.500c4.500 0 6.500 10 11 10H21M3 17h3.500c1.600 0 2.800-1.200 3.800-2.800M13.700 9.800C14.700 8.200 15.900 7 17.500 7H21M18 4l3 3-3 3M18 14l3 3-3 3"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24" class="line"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24" class="line"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24" class="line"><path d="M5 12h14"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" class="line"><path d="M5 12h14M12 5v14"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24" class="line"><path d="M12 3.500v8M7 6.700a7.500 7.500 0 1 0 10 0"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" class="line"><circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5.500 5.500"/></symbol>
+  <symbol id="i-control" viewBox="0 0 24 24" class="line"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24" class="line"><path d="M10.300 3.500h3.400l.5 2.400 1.700 1 2.300-.8 1.700 2.900-1.800 1.600v2l1.800 1.600-1.700 2.900-2.300-.8-1.700 1-.5 2.400h-3.400l-.5-2.400-1.700-1-2.300.8-1.700-2.900 1.800-1.600v-2L4.100 9l1.700-2.900 2.300.8 1.700-1z"/><circle cx="12" cy="11.600" r="2.600"/></symbol>
+  <symbol id="i-library" viewBox="0 0 24 24" class="line"><path d="M4 4.500h4v15H4zM8 4.500h4v15H8zM13.500 5.500l3.800-1 3.700 14-3.800 1z"/></symbol>
+  <symbol id="i-queue" viewBox="0 0 24 24" class="line"><path d="M10 6h10M10 12h10M10 18h10M4 4.200v3.600L7 6zM4 12h2M4 18h2"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24" class="line"><path d="M4 6h16v14H4zM4 10.500h16M8.500 3.500V7M15.500 3.500V7M12 13v2.700l2 1.200"/></symbol>
+  <symbol id="i-speaker" viewBox="0 0 24 24" class="line"><path d="M3 8.500h18V16H3zM6 16v2M18 16v2M6.500 12.200h5"/><circle cx="17" cy="12.200" r="1"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5.500" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="12" cy="18.500" r="1.600"/></symbol>
+  <symbol id="i-person" viewBox="0 0 24 24" class="line"><circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c.6-4.300 3.600-6.500 7.500-6.500s6.900 2.200 7.500 6.500"/></symbol>
+  <symbol id="i-disc" viewBox="0 0 24 24" class="line"><circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="2.500"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24" class="line"><path d="M14.500 6l-6 6 6 6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24" class="line"><path d="M9.500 6l6 6-6 6"/></symbol>
+  <symbol id="i-network" viewBox="0 0 24 24" class="line"><path d="M9 4h6v5H9zM3.500 15h6v5h-6zM14.500 15h6v5h-6zM12 9v3M6.500 15v-3h11v3"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24" class="line"><path d="M4 11.500L12 4.500l8 7M6.500 10v9.500h11V10M10.500 19.500v-5h3v5"/></symbol>
+  <symbol id="i-parent" viewBox="0 0 24 24" class="line"><path d="M12 19.500v-15M5.500 11L12 4.500l6.500 6.500"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24" class="line"><path d="M4 4h6.500v6.500H4zM13.500 4H20v6.500h-6.500zM4 13.500h6.500V20H4zM13.500 13.500H20V20h-6.500z"/></symbol>
+  <symbol id="i-explorer" viewBox="0 0 24 24" class="line"><path d="M3.500 5h17v14h-17zM9 5v14M12 9h5.500M12 12h5.500M12 15h5.500"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24" class="line"><circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" class="line"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
+  <symbol id="i-input" viewBox="0 0 24 24" class="line"><path d="M13 5h6v14h-6M4 12h10M10.500 8.500L14 12l-3.500 3.500"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24" class="line"><path d="M12 4l2.400 5 5.600.7-4.100 3.800 1.100 5.500-5-2.700L7 19l1.100-5.500L4 9.700 9.600 9z"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24" class="line"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24" class="line"><path d="M6 14.500l6-6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24" class="line"><path d="M6 9.500l6 6 6-6"/></symbol>
+  <symbol id="i-playnext" viewBox="0 0 24 24" class="line"><path d="M4 6h16M4 12h8M4 18h8M16 11v8M12.800 15.800L16 19l3.200-3.200"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24" class="line"><path d="M3.500 6.500h6l2 2.500h9v10h-17z"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24" class="line"><path d="M9 17.500V5.500l10-2v12"/><circle cx="6.500" cy="17.500" r="2.500"/><circle cx="16.500" cy="15.500" r="2.500"/></symbol>
+  <symbol id="i-radio" viewBox="0 0 24 24" class="line"><path d="M3.500 9h17v11h-17zM7 9l10-5M15 12.500h2.500"/><circle cx="8.500" cy="14.500" r="2.500"/></symbol>
+  <symbol id="i-group" viewBox="0 0 24 24" class="line"><path d="M4 5h7v14H4zM13 5h7v14h-7z"/><circle cx="7.500" cy="14" r="1.500"/><circle cx="16.500" cy="14" r="1.500"/></symbol>
+</svg>
+
+<header class="titlebar">
+  <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.500"/><path d="M12.500 10v12l10-6z"/></svg>
+  <p class="brand">LINN DS 控制器</p>
+  <button type="button" id="players" aria-haspopup="menu" aria-expanded="false"><span class="dot"></span><span id="players-name">尚未選擇播放器</span><span id="players-state"></span><svg aria-hidden="true"><use href="#i-down"/></svg></button>
+</header>
+
+<div class="app">
+  <nav class="nav" aria-label="主要功能">
+    <button type="button" data-view="now" title="正在播放"><svg aria-hidden="true"><use href="#i-note"/></svg><span>正在播放</span></button>
+    <button type="button" data-view="library" title="音樂庫"><svg aria-hidden="true"><use href="#i-library"/></svg><span>音樂庫</span></button>
+    <button type="button" data-view="queue" title="播放佇列"><svg aria-hidden="true"><use href="#i-queue"/></svg><span>播放佇列</span></button>
+    <button type="button" data-view="control" title="控制"><svg aria-hidden="true"><use href="#i-control"/></svg><span>控制</span></button>
+    <button type="button" data-view="schedule" title="排程"><svg aria-hidden="true"><use href="#i-calendar"/></svg><span>排程</span></button>
+    <button type="button" data-view="system" title="系統"><svg aria-hidden="true"><use href="#i-speaker"/></svg><span>系統</span></button>
+    <hr>
+    <button type="button" id="open-settings" title="設定"><svg aria-hidden="true"><use href="#i-gear"/></svg><span>設定</span></button>
+    <button type="button" id="switch-language" translate="no"><svg aria-hidden="true"><use href="#i-globe"/></svg><span></span></button>
+    <div class="nav-scan" id="nav-scan" hidden><p>正在掃描網段</p><progress class="scan-progress" aria-label="掃描進度"></progress></div>
+  </nav>
+
+  <main>
+    <section class="view" id="view-now" aria-label="正在播放">
+      <div class="hero" id="hero" hidden>
+        <div class="art"><svg aria-hidden="true"><use href="#i-note"/></svg><img id="art" alt="" hidden></div>
+        <div class="info">
+          <p class="kicker" id="kicker"></p>
+          <h1 id="title"></h1>
+          <p id="artist"></p>
+          <p id="album"></p>
+          <div class="seek">
+            <input type="range" id="seek" min="0" max="1" value="0" step="1" aria-label="播放位置">
+            <output id="elapsed">0:00</output>
+            <output id="duration">0:00</output>
+          </div>
+          <div class="transport">
+            <button type="button" class="icon" data-act="shuffle" aria-label="隨機播放" title="隨機播放"><svg aria-hidden="true"><use href="#i-shuffle"/></svg></button>
+            <button type="button" class="icon big" data-act="previous" aria-label="上一首" title="上一首"><svg aria-hidden="true"><use href="#i-prev"/></svg></button>
+            <button type="button" class="play" id="toggle" data-act="toggle" aria-label="播放" title="播放"><svg aria-hidden="true"><use href="#i-play"/></svg></button>
+            <button type="button" class="icon big" data-act="next" aria-label="下一首" title="下一首"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
+            <button type="button" class="icon" data-act="repeat" aria-label="重複播放" title="重複播放"><svg aria-hidden="true"><use href="#i-repeat"/></svg></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="welcome" id="welcome">
+        <h1 id="welcome-title">正在尋找 LINN 播放器</h1>
+        <p id="welcome-text"></p>
+        <form id="quick-add">
+          <label for="quick-ip">播放器的 IP 位址</label>
+          <div class="inline">
+            <input id="quick-ip" name="ip" placeholder="192.168.99.48" autocomplete="off" spellcheck="false" required>
+            <button type="submit" class="primary">加入</button>
+          </div>
+          <p class="error" id="quick-error" role="alert"></p>
+        </form>
+        <button type="button" id="welcome-settings">設定要掃描的網段</button>
+      </div>
+
+      <section class="browse" id="browse" aria-label="瀏覽音樂" hidden>
+        <div class="browse-head">
+          <div class="tabs" id="shelf-tabs" role="tablist" aria-label="瀏覽方式"></div>
+          <form class="search" role="search" id="shelf-form"><svg aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="shelf-search" aria-label="搜尋曲名、演出者或專輯" placeholder="搜尋…" autocomplete="off"></form>
+        </div>
+        <div class="shelf-box" id="shelf-panel" role="tabpanel">
+          <button type="button" class="shelf-nav" id="shelf-left" aria-label="往前捲動" hidden><svg aria-hidden="true"><use href="#i-left"/></svg></button>
+          <ul class="shelf" id="shelf"></ul>
+          <button type="button" class="shelf-nav" id="shelf-right" aria-label="往後捲動" hidden><svg aria-hidden="true"><use href="#i-right"/></svg></button>
+          <p class="hint" id="shelf-hint" role="status" hidden></p>
+        </div>
+      </section>
+    </section>
+
+    <section class="view" id="view-library" aria-labelledby="library-title" hidden>
+      <div class="view-head">
+        <h1 id="library-title">音樂庫</h1>
+        <select id="server" aria-label="音樂伺服器"></select>
+        <form class="search" role="search" id="library-form"><svg aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="library-search" aria-label="搜尋曲名、演出者或專輯" placeholder="搜尋曲名、演出者、專輯" autocomplete="off"></form>
+      </div>
+      <div class="tabs" id="library-tabs" role="tablist" aria-label="瀏覽方式"></div>
+      <div class="bar" id="library-bar" hidden>
+        <button type="button" id="library-up" title="回上一層（Backspace 或 Alt+↑）"><svg aria-hidden="true"><use href="#i-parent"/></svg><span></span></button>
+        <nav class="crumbs" aria-label="目前位置"><ol id="crumbs"></ol></nav>
+        <div class="segments" id="folder-view" role="group" aria-label="資料夾的檢視方式">
+          <button type="button" data-mode="grid"><svg aria-hidden="true"><use href="#i-grid"/></svg><span>縮圖</span></button>
+          <button type="button" data-mode="list"><svg aria-hidden="true"><use href="#i-explorer"/></svg><span>檔案管理員</span></button>
+        </div>
+      </div>
+      <div class="library-body">
+        <ul class="tree" id="tree" role="tree" aria-label="資料夾" hidden></ul>
+        <div class="scroll" id="library-panel" role="tabpanel" tabindex="-1">
+          <div class="folder" id="folder" hidden></div>
+          <ul class="grid" id="library-grid"></ul>
+          <ul class="rows" id="library-rows"></ul>
+          <table class="files" id="library-files" hidden>
+            <thead><tr><th scope="col">名稱</th><th scope="col" class="f-artist">演出者</th><th scope="col" class="f-album">專輯</th><th scope="col" class="f-time">長度</th><th scope="col" class="f-tools"><span class="sr">動作</span></th></tr></thead>
+            <tbody id="file-rows"></tbody>
+          </table>
+          <p class="hint" id="library-hint" role="status" hidden></p>
+          <button type="button" id="library-more" hidden>載入更多</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-queue" aria-labelledby="queue-title" hidden>
+      <div class="view-head"><h1 id="queue-title">播放佇列</h1><p class="queue-count dim"></p><button type="button" class="queue-clear">清空佇列</button></div>
+      <div class="scroll"><ol class="rows" id="queue-rows"></ol><p class="hint queue-hint" hidden></p></div>
+    </section>
+
+    <section class="view" id="view-control" aria-labelledby="control-title" hidden>
+      <div class="view-head"><h1 id="control-title">控制</h1></div>
+      <div class="scroll pad">
+        <p class="hint" id="control-hint">選擇播放器後，這裡可以切換音源、待機與 Songcast。</p>
+        <div id="control-body" hidden>
+          <section class="block" aria-labelledby="sources-title"><h2 id="sources-title">音源</h2><ul class="tiles" id="sources"></ul></section>
+          <section class="block" id="group" aria-labelledby="group-title"><h2 id="group-title">Songcast</h2><p class="help" id="group-text"></p><div class="buttons" id="group-buttons"></div></section>
+          <section class="block" aria-labelledby="power-title"><h2 id="power-title">電源</h2><p class="help" id="power-text"></p><div class="buttons"><button type="button" data-act="standby" id="power-button"></button></div></section>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-schedule" aria-labelledby="schedule-title" hidden>
+      <div class="view-head"><h1 id="schedule-title">排程</h1><p class="dim">在指定的日子自動播放與結束</p><button type="button" class="primary" id="plan-add">新增排程</button></div>
+      <div class="scroll pad">
+      <ul class="plans" id="plan-rows"></ul>
+      <p class="hint" id="plan-hint" hidden>還沒有排程。例如：週一至週五 09:00 播放電台，18:00 結束。</p>
+      <section class="block" aria-labelledby="skip-title">
+        <h2 id="skip-title">不播放的日期</h2>
+        <p class="help">國定假日、連假或公司休假。所有排程在這些日子都不會開始播放。</p>
+        <ul class="known" id="skip-rows"></ul>
+        <form id="skip-form" aria-labelledby="skip-title">
+          <div class="stack"><label for="skip-from">從</label><input type="date" id="skip-from" required></div>
+          <div class="stack"><label for="skip-to">到（只有一天可不填）</label><input type="date" id="skip-to"></div>
+          <button type="submit">加入日期</button>
+        </form>
+        <p class="error" id="skip-error" role="alert"></p>
+      </section>
+      <section class="block" aria-labelledby="run-title">
+        <h2 id="run-title">讓排程準時執行</h2>
+        <p class="help">排程由這台電腦執行，所以時間到時電腦必須開著並登入。關閉視窗後，程式會留在系統匣繼續執行。</p>
+        <label class="check"><input type="checkbox" id="keep-awake"> 有排程時，不讓電腦自動睡眠（螢幕仍會關閉）</label>
+        <label class="check" id="auto-start-row"><input type="checkbox" id="auto-start"> 登入電腦時自動啟動，並留在系統匣</label>
+      </section>
+      </div>
+    </section>
+
+    <section class="view" id="view-system" aria-labelledby="system-title" hidden>
+      <div class="view-head"><h1 id="system-title">系統</h1><p class="dim" id="scan-text" role="status"></p><button type="button" id="scan">重新掃描</button></div>
+      <div class="scroll pad">
+        <section class="block" aria-labelledby="rooms-title"><h2 id="rooms-title">所有播放器</h2><ul class="devices" id="rooms"></ul><p class="hint" id="rooms-hint" hidden>還沒有找到播放器。</p></section>
+        <section class="block" aria-labelledby="servers-title"><h2 id="servers-title">音樂伺服器</h2><ul class="devices" id="servers"></ul><p class="hint" id="servers-hint" hidden>還沒有找到音樂伺服器（例如 NAS 的媒體伺服器）。</p></section>
+        <section class="block" aria-labelledby="manual-title">
+          <h2 id="manual-title">手動加入</h2>
+          <p class="help">搜尋不到時，直接輸入播放器或音樂伺服器的位址。</p>
+          <form id="manual-form" class="inline"><input id="manual" aria-label="IP 位址或裝置描述檔網址" placeholder="IP、IP:埠，或 http:// 描述檔網址" autocomplete="off" spellcheck="false" required><button type="submit">加入</button></form>
+          <p id="manual-result" class="help" role="status"></p>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <aside class="side" aria-label="播放器與佇列">
+    <section class="card device" id="device" aria-labelledby="model">
+      <div class="card-head"><h2 id="model">播放器</h2><button type="button" class="icon" id="standby" data-act="standby" aria-label="進入待機" title="進入待機"><svg aria-hidden="true"><use href="#i-power"/></svg></button></div>
+      <div class="photo"><svg aria-hidden="true"><use href="#i-speaker"/></svg><img id="photo" alt="" hidden></div>
+      <dl>
+        <div><dt>音源</dt><dd><button type="button" id="source" aria-haspopup="menu" aria-expanded="false"><span id="source-name">—</span><svg aria-hidden="true"><use href="#i-down"/></svg></button></dd></div>
+        <div><dt>音訊格式</dt><dd id="f-format">—</dd></div>
+        <div><dt>編碼</dt><dd id="f-codec">—</dd></div>
+        <div><dt>位元率</dt><dd id="f-rate">—</dd></div>
+        <div><dt>韌體</dt><dd id="f-firmware">—</dd></div>
+      </dl>
+      <dl>
+        <div><dt>網路</dt><dd><svg aria-hidden="true"><use href="#i-network"/></svg><span id="f-link">—</span></dd></div>
+        <div><dt>房間</dt><dd><svg aria-hidden="true"><use href="#i-home"/></svg><span id="room">—</span></dd></div>
+      </dl>
+    </section>
+    <section class="card queue" id="side" aria-labelledby="side-title">
+      <div class="card-head"><h2 id="side-title">播放佇列</h2><p class="queue-count"></p><button type="button" class="link queue-clear">清空</button></div>
+      <ol class="rows compact" id="side-rows"></ol>
+      <p class="hint queue-hint" hidden></p>
+    </section>
+  </aside>
+
+  <footer class="dock" aria-label="音量與播放">
+    <div class="volume" id="volume-row">
+      <button type="button" class="icon" id="mute" aria-label="靜音" title="靜音"><svg aria-hidden="true"><use href="#i-volume"/></svg></button>
+      <p class="level"><output id="level">0</output><span id="db"></span></p>
+      <button type="button" class="icon" id="vol-down" aria-label="降低音量" title="降低音量"><svg aria-hidden="true"><use href="#i-minus"/></svg></button>
+      <input type="range" id="volume" min="0" max="100" value="0" step="1" aria-label="音量">
+      <button type="button" class="icon" id="vol-up" aria-label="提高音量" title="提高音量"><svg aria-hidden="true"><use href="#i-plus"/></svg></button>
+      <span id="limit"></span>
+    </div>
+    <p id="no-volume" class="dim" hidden>這台播放器沒有音量控制，請用擴大機調整。</p>
+    <div class="mini" id="mini" hidden>
+      <button type="button" class="mini-track" id="mini-track" title="回到正在播放"><span class="thumb"><svg aria-hidden="true"><use href="#i-note"/></svg><img id="mini-art" alt="" hidden></span><span><b id="mini-title"></b><i id="mini-artist"></i></span></button>
+      <button type="button" class="icon" data-act="previous" aria-label="上一首" title="上一首"><svg aria-hidden="true"><use href="#i-prev"/></svg></button><button type="button" class="icon round" data-act="toggle" aria-label="播放" title="播放"><svg aria-hidden="true"><use href="#i-play"/></svg></button><button type="button" class="icon" data-act="next" aria-label="下一首" title="下一首"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
+    </div>
+    <div class="modes" id="modes">
+      <button type="button" class="mode" data-act="shuffle" title="隨機播放"><svg aria-hidden="true"><use href="#i-shuffle"/></svg><span>隨機</span></button>
+      <button type="button" class="mode" data-act="repeat" title="重複播放"><svg aria-hidden="true"><use href="#i-repeat"/></svg><span>重複</span></button>
+      <button type="button" class="mode" id="click-action" aria-haspopup="menu" aria-expanded="false" title="點選音樂庫的曲目時要做什麼"><svg aria-hidden="true"><use href="#i-playnext"/></svg><span id="click-action-text"></span><svg aria-hidden="true" class="caret"><use href="#i-down"/></svg></button>
+    </div>
+  </footer>
+</div>
+
+<div id="menu" class="menu" popover="auto"><div role="menu" id="menu-items"></div></div>
+<div id="toasts" role="region" aria-label="通知" popover="manual"></div>
+
+<dialog id="confirm" aria-labelledby="confirm-title">
+  <form method="dialog">
+    <h1 id="confirm-title"></h1>
+    <p id="confirm-text"></p>
+    <div class="actions">
+      <button value="cancel" autofocus>取消</button>
+      <button value="ok" class="danger" id="confirm-ok"></button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="settings" aria-labelledby="settings-title">
+  <form id="settings-form" novalidate>
+    <h1 id="settings-title">設定</h1>
+
+    <fieldset>
+      <legend>尋找播放器</legend>
+      <label for="ranges">要掃描的網段</label>
+      <textarea id="ranges" rows="3" spellcheck="false" aria-describedby="ranges-help"></textarea>
+      <p id="ranges-help" class="help">每行一個，例如 192.168.99.0/24 或 192.168.1.10-50。本機所在的網段會自動搜尋，不必填寫。要用 IP 加入單一裝置，請到「系統」。</p>
+      <label class="check"><input type="checkbox" id="scan-on-start"> 啟動時自動掃描這些網段</label>
+      <label class="check"><input type="checkbox" id="linn-only"> 只顯示 LINN 的播放器</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>播放與外觀</legend>
+      <div class="field"><label for="volume-cap">音量上限</label><input type="number" id="volume-cap" min="1" max="100" aria-describedby="cap-help"></div>
+      <p id="cap-help" class="help">從這個程式調整音量時不會超過此值，也不會超過播放器本身的上限。</p>
+      <div class="field"><label for="theme">外觀</label>
+        <select id="theme"><option value="dark">深色</option><option value="light">淺色</option><option value="system">跟隨系統</option></select></div>
+      <div class="field"><label for="language">語言</label>
+        <select id="language"><option value="zh-Hant" lang="zh-Hant" translate="no">繁體中文</option><option value="en" lang="en" translate="no">English</option><option value="system">跟隨系統</option></select></div>
+    </fieldset>
+
+    <details>
+      <summary>進階連線設定</summary>
+      <div class="field"><label for="linn-port">播放器連接埠</label><input type="number" id="linn-port" min="1" max="65535"></div>
+      <div class="field"><label for="event-port">事件接收埠</label><input type="number" id="event-port" min="0" max="65535" aria-describedby="event-help"></div>
+      <p id="event-help" class="help">0 代表自動。需要在防火牆開放固定連接埠時才改，重新啟動程式後生效。</p>
+    </details>
+
+    <p class="error" id="settings-error" role="alert"></p>
+    <div class="actions">
+      <span id="version" class="help"></span>
+      <button type="button" id="settings-cancel">取消</button>
+      <button type="submit" class="primary">儲存</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="plan" aria-labelledby="plan-title">
+  <form id="plan-form">
+    <h1 id="plan-title"></h1>
+    <div class="stack"><label for="plan-name">名稱</label><input id="plan-name" maxlength="60" autocomplete="off" required></div>
+    <div class="stack"><label for="plan-player">播放器</label><select id="plan-player" required></select></div>
+
+    <fieldset>
+      <legend>星期</legend>
+      <div class="days" id="plan-days"><label><input type="checkbox" name="day" value="1"><span>一</span></label><label><input type="checkbox" name="day" value="2"><span>二</span></label><label><input type="checkbox" name="day" value="3"><span>三</span></label><label><input type="checkbox" name="day" value="4"><span>四</span></label><label><input type="checkbox" name="day" value="5"><span>五</span></label><label><input type="checkbox" name="day" value="6"><span>六</span></label><label><input type="checkbox" name="day" value="0"><span>日</span></label></div>
+    </fieldset>
+
+    <div class="pair">
+      <div class="stack"><label for="plan-start">開始時間</label><input type="time" id="plan-start" required></div>
+      <div class="stack"><label for="plan-end">結束時間</label><input type="time" id="plan-end" aria-describedby="plan-end-help" required></div>
+    </div>
+    <p class="help" id="plan-end-help" hidden>結束時間早於開始時間，會在隔天結束。</p>
+
+    <fieldset>
+      <legend>播放內容</legend>
+      <label class="check"><input type="radio" name="content" value="playlist"> 播放佇列</label>
+      <div class="sub" id="plan-playlist">
+        <select id="plan-from" aria-label="從哪裡開始播放"><option value="first">每次從第一首開始</option><option value="resume">接續上次的位置</option></select>
+        <label class="check"><input type="checkbox" id="plan-repeat"> 播完後重複，直到結束時間</label>
+      </div>
+      <label class="check"><input type="radio" name="content" value="radio"> 電台</label>
+      <div class="sub" id="plan-radio"><select id="plan-preset" aria-label="電台"></select><p class="help" id="plan-preset-help" hidden>這台播放器沒有電台預設，或目前離線。</p></div>
+    </fieldset>
+
+    <fieldset id="plan-volume-row">
+      <legend>音量</legend>
+      <div class="volume-set">
+        <label class="check"><input type="checkbox" id="plan-volume-on"> 開始時設為</label>
+        <input type="number" id="plan-volume" min="0" max="100" aria-label="開始時的音量" required>
+      </div>
+      <p class="help">不勾選就維持當時的音量。從待機喚醒時，LINN 會先套用它自己的開機音量。</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>結束時</legend>
+      <label class="check"><input type="radio" name="ending" value="stop"> 停止播放</label>
+      <label class="check"><input type="radio" name="ending" value="standby"> 進入待機</label>
+      <p class="help">若當時正在用唱盤、HDMI 等其他音源，就不會打斷。</p>
+    </fieldset>
+
+    <p class="error" id="plan-error" role="alert"></p>
+    <div class="actions">
+      <button type="button" id="plan-cancel">取消</button>
+      <button type="submit" class="primary">儲存排程</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

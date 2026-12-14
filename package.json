@@ -1,0 +1,42 @@
+{
+  "name": "linn-ds-controller",
+  "productName": "LINN DS Controller",
+  "version": "2.2.0",
+  "description": "跨平台的 LINN DS / DSM 播放控制器,支援跨網段掃描",
+  "main": "src/main/main.js",
+  "private": true,
+  "license": "UNLICENSED",
+  "author": "LINN DS Controller",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "mock": "node test/mock/run.js",
+    "dist": "electron-builder --publish never",
+    "dist:win": "electron-builder --win --publish never",
+    "dist:mac": "electron-builder --mac --publish never",
+    "dist:linux": "electron-builder --linux --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "local.linn-ds-controller",
+    "productName": "LINN DS Controller",
+    "files": ["src/**/*", "package.json"],
+    "directories": { "output": "dist" },
+    "artifactName": "LINN-DS-Controller-${version}-${os}-${arch}.${ext}",
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }, { "target": "zip", "arch": ["x64"] }] },
+    "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true },
+    "mac": {
+      "target": [{ "target": "dmg", "arch": ["arm64", "x64"] }],
+      "category": "public.app-category.music",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "extendInfo": {
+        "NSLocalNetworkUsageDescription": "用來尋找並控制你家中的 LINN 播放器與音樂伺服器。"
+      }
+    },
+    "linux": { "target": ["AppImage", "deb"], "category": "AudioVideo", "maintainer": "LINN DS Controller" }
+  }
+}

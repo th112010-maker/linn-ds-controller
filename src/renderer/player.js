@@ -1,0 +1,310 @@
+// 播放畫面、右側的播放器資訊與佇列、底部音量列、控制頁。
+import { $, el, icon, iconButton, setIcon, setText, setLabel, clock, syncRange, confirm, fillRows, showImage, row, openMenu } from './ui.js';
+import { t } from './i18n.js';
+import { api, state, lists, current, command, statusOf } from './state.js';
+
+const dragging = new Set();
+const acts = (name) => document.querySelectorAll(`[data-act="${name}"]`);
+const NETWORK_SOURCES = ['Playlist', 'Radio', 'Receiver', 'UpnpAv', 'Spotify', 'Raop'];
+const SOURCE_ICONS = { Playlist: 'queue', Radio: 'radio', Receiver: 'group', UpnpAv: 'network', NetAux: 'network' };
+
+export const resetPlayer = () => dragging.clear();
+
+// ---- 正在播放 -------------------------------------------------------------
+
+export function renderPlayer() {
+  const d = current();
+  $('hero').hidden = !d;
+  $('welcome').hidden = Boolean(d);
+  $('browse').hidden = !d;
+  $('mini').hidden = !d || state.view === 'now';
+  $('modes').hidden = !d;
+  renderDevice(d);
+  renderControl(d);
+  renderVolume(d);
+
+  const transport = d?.transport;
+  const usable = Boolean(d?.online);
+  const pausing = transport?.live && transport.canPause;
+  for (const b of acts('toggle')) {
+    setIcon(b, transport?.live ? (pausing ? 'pause' : 'stop') : 'play');
+    setLabel(b, transport?.live ? (pausing ? t('暫停') : t('停止')) : t('播放'));
+    b.disabled = !usable || !transport.controllable;
+  }
+  for (const b of acts('next')) b.disabled = !usable || !transport.canNext;
+  for (const b of acts('previous')) b.disabled = !usable || !transport.canPrevious;
+  for (const [name, can, on] of [['repeat', transport?.canRepeat, transport?.repeat], ['shuffle', transport?.canShuffle, transport?.shuffle]]) {
+    for (const b of acts(name)) {
+      b.disabled = !usable || !can;
+      b.setAttribute('aria-pressed', String(Boolean(on)));
+    }
+  }
+  if (!d) return;
+
+  const source = d.sources[d.sourceIndex];
+  const external = !NETWORK_SOURCES.includes(source?.type);
+  let title = d.track.title;
+  if (d.standby) title = t('待機中');
+  else if (!title) title = external ? source?.name || '' : d.playlist.count ? t('尚未播放') : t('沒有曲目');
+  const artist = d.standby ? '' : d.track.streamTitle || d.track.artist;
+  setText($('kicker'), !d.online ? t('離線，正在重新連線') : transport.state === 'Playing' ? t('正在播放') : statusOf(d));
+  setText($('title'), title);
+  $('title').title = title;
+  setText($('artist'), artist);
+  setText($('album'), d.standby || d.track.album === d.track.title ? '' : d.track.album);
+  showImage($('art'), d.standby ? '' : d.track.art);
+  setText($('mini-title'), title);
+  setText($('mini-artist'), artist || d.room);
+  showImage($('mini-art'), d.standby ? '' : d.track.art);
+  renderTime();
+}
+
+export function renderTime() {
+  const d = current();
+  if (!d || dragging.has('seek')) return;
+  const { duration, seconds, at } = d.time;
+  const drift = d.transport.state === 'Playing' && d.online && at ? Math.min((Date.now() - at) / 1000, 10) : 0;
+  const now = duration ? Math.min(seconds + drift, duration) : seconds + drift;
+  const seek = $('seek');
+  seek.disabled = !d.online || !duration || !d.transport.canSeek;
+  syncRange(seek, duration ? Math.floor(now) : 0, duration || 1);
+  seek.setAttribute('aria-valuetext', clock(now));
+  setText($('elapsed'), clock(now));
+  setText($('duration'), duration ? clock(duration) : '');
+}
+
+// ---- 音量 -----------------------------------------------------------------
+
+/** LINN 的音量值換算成分貝；裝置沒有提供換算資料就不顯示。 */
+const decibels = (v, value) => (v.step && v.unity ? `${((value - v.unity) * v.step).toFixed(1).replace('-', '−')} dB` : '');
+
+function showLevel(v, value) {
+  setText($('level'), String(value));
+  setText($('db'), v.mute ? t('靜音中') : decibels(v, value));
+  $('volume').setAttribute('aria-valuetext', [value, decibels(v, value)].filter(Boolean).join(t('，')));
+}
+
+function renderVolume(d) {
+  const v = d?.volume;
+  $('volume-row').hidden = !v;
+  $('no-volume').hidden = !d || Boolean(v);
+  if (!v) return;
+  $('volume-row').classList.toggle('muted', v.mute);
+  for (const id of ['mute', 'vol-down', 'vol-up', 'volume']) $(id).disabled = !d.online;
+  setIcon($('mute'), v.mute ? 'mute' : 'volume');
+  setLabel($('mute'), v.mute ? t('取消靜音') : t('靜音'));
+  $('mute').setAttribute('aria-pressed', String(v.mute));
+  setText($('limit'), v.via ? t('由 {0} 控制', v.via) : t('上限 {0}', v.limit));
+  if (dragging.has('volume')) return;
+  // 若在別處被調到上限以上，滑桿要能顯示實際值。
+  syncRange($('volume'), v.value, Math.max(v.limit, v.value));
+  showLevel(v, v.value);
+}
+
+// ---- 播放器資訊 -----------------------------------------------------------
+
+const firstOnline = new Map();
+function onlineSince(udn) {
+  if (!firstOnline.has(udn)) firstOnline.set(udn, Date.now());
+  return firstOnline.get(udn);
+}
+
+function renderDevice(d) {
+  const f = d?.online && !d.standby && d.format.codec ? d.format : null;
+  const lossyDepth = f && !f.lossless; // 壓縮格式回報的位元深度是解碼後的值，顯示出來會誤導
+  setText($('model'), d ? d.modelName || d.name : t('播放器'));
+  setText($('room'), d?.room || '—');
+  $('room').title = d?.room || '';
+  // 照片由播放器自己提供；LINN 同時處理不了太多連線，等連線穩定（已讀到韌體或過了幾秒）再載入。
+  const settled = d?.online && (d.firmware.version || Date.now() - onlineSince(d.udn) > 6000);
+  if (!d || settled || $('photo').dataset.url !== d.image) showImage($('photo'), settled ? d.image : '');
+  const source = d?.sources[d.sourceIndex];
+  setText($('source-name'), source?.name || '—');
+  $('source').disabled = !d?.online;
+  setText($('f-format'), f?.sampleRate ? `${f.bitDepth && !lossyDepth ? `${f.bitDepth} bit / ` : ''}${f.sampleRate / 1000} kHz` : '—');
+  setText($('f-codec'), f ? (f.lossless ? t('{0}（無損）', f.codec) : f.codec) : '—');
+  setText($('f-rate'), f?.bitRate ? `${Math.round(f.bitRate / 1000).toLocaleString()} kbps` : '—');
+  setText($('f-firmware'), d?.firmware.version ? (d.firmware.latest ? t('{0}（最新版）', d.firmware.version) : d.firmware.version) : '—');
+  setText($('f-link'), !d ? '—' : d.online ? t('已連線 {0}', d.host) : t('離線'));
+  $('f-link').classList.toggle('good', Boolean(d?.online));
+  $('f-link').parentElement.title = d?.online ? { events: t('播放器會即時通知變更'), polling: t('每秒讀取一次狀態'), mixed: t('每秒讀取一次狀態') }[d.updateMode] : '';
+
+  $('standby').hidden = !d;
+  for (const b of acts('standby')) b.disabled = !d?.online;
+  $('standby').setAttribute('aria-pressed', String(Boolean(d?.online && !d.standby)));
+  setLabel($('standby'), d?.standby ? t('從待機喚醒') : t('進入待機'));
+
+  setText($('players-name'), d ? `${d.room} · ${d.modelName || d.name}` : t('尚未選擇播放器'));
+  setText($('players-state'), d ? (d.online ? (d.standby ? t('待機') : t('已連線')) : t('離線')) : '');
+  $('players').querySelector('.dot').classList.toggle('on', Boolean(d?.online));
+}
+
+const visibleSources = (d) => d.sources.filter((s) => s.visible || s.index === d.sourceIndex);
+$('source').onclick = () => {
+  const d = current();
+  openMenu($('source'), visibleSources(d).map((s) => ({ text: s.name, checked: s.index === d.sourceIndex, onclick: () => command('setSource', s.index) })));
+};
+
+// ---- 控制頁 ---------------------------------------------------------------
+
+function renderControl(d) {
+  if (state.view !== 'control') return;
+  $('control-hint').hidden = Boolean(d);
+  $('control-body').hidden = !d;
+  if (!d) return;
+  const box = $('sources');
+  const signature = JSON.stringify([visibleSources(d), d.sourceIndex, d.online]);
+  if (box.dataset.signature !== signature) {
+    box.dataset.signature = signature;
+    fillRows(box, visibleSources(d).map((s) => el('li', { data: { id: s.index } },
+      el('button', { type: 'button', class: 'main', disabled: !d.online, 'aria-pressed': String(s.index === d.sourceIndex), onclick: () => command('setSource', s.index), data: { action: 'main' } },
+        icon(SOURCE_ICONS[s.type] || 'input'), el('span', {}, s.name), s.index === d.sourceIndex ? icon('check') : null))));
+  }
+  setText($('power-text'), d.standby ? t('「{0}」正在待機。', d.room) : t('「{0}」已開機。', d.room));
+  setText($('power-button'), d.standby ? t('從待機喚醒') : t('進入待機'));
+  renderGroup(d);
+}
+
+function renderGroup(d) {
+  const others = state.devices.filter((x) => x.udn !== d.udn && x.online && x.songcast.senderUri);
+  const following = others.find((x) => x.songcast.senderUri === d.songcast.listeningTo);
+  const listening = d.songcast.listeningTo;
+  $('group').hidden = !d.features.receiver;
+  setText($('group-text'), following ? t('正在跟著「{0}」播放。', following.room) : listening ? t('正在接收 Songcast。')
+    : others.length ? t('讓「{0}」跟著另一個房間同步播放。', d.room) : t('找到其他房間的 LINN 播放器後，就可以同步播放。'));
+  const signature = JSON.stringify([d.udn, others.map((x) => [x.udn, x.room]), listening]);
+  if ($('group-buttons').dataset.signature === signature) return;
+  $('group-buttons').dataset.signature = signature;
+  const button = (text, onclick) => el('button', { type: 'button', onclick }, text);
+  $('group-buttons').replaceChildren(
+    ...others.filter((x) => x !== following).map((x) => button(t('跟著「{0}」播放', x.room), () => command('joinSongcast', x.udn))),
+    ...(listening ? [button(following ? t('停止跟隨「{0}」', following.room) : t('離開 Songcast'), () => command('leaveSongcast'))] : []));
+}
+
+// ---- 播放佇列 -------------------------------------------------------------
+
+const bars = () => el('span', { class: 'bars' }, el('span'), el('span'), el('span'), el('span'));
+
+/** 右側是精簡版，「播放佇列」頁是完整版；同一時間只畫看得到的那一份。 */
+export function renderQueue() {
+  const full = state.view === 'queue';
+  $('side').hidden = full;
+  const tracks = lists.playlist;
+  const move = (i, step) => command('moveTrack', tracks[i].id, step < 0 ? tracks[i - 2]?.id || 0 : tracks[i + 1]?.id);
+  const remove = (track) => command('removeTrack', track.id);
+  fillRows($(full ? 'queue-rows' : 'side-rows'), tracks.map((track, i) => {
+    const first = i === 0;
+    const last = i === tracks.length - 1;
+    const r = row({
+      id: track.id, number: i + 1, title: track.title, art: track.art, label: t('播放'), onclick: () => command('playTrack', track.id),
+      detail: [track.artist, full && track.album !== track.title ? track.album : ''].filter(Boolean).join(' · '), time: full ? track.duration : 0,
+      tools: full ? [
+        Object.assign(iconButton('up', t('上移'), () => move(i, -1), { action: 'up' }), { disabled: first }),
+        Object.assign(iconButton('down', t('下移'), () => move(i, 1), { action: 'down' }), { disabled: last }),
+        iconButton('close', t('從佇列移除'), () => remove(track), { action: 'remove' }),
+      ] : [iconButton('more', t('「{0}」的更多動作', track.title), (e) => openMenu(e.currentTarget, [
+        { text: t('播放'), icon: 'play', onclick: () => command('playTrack', track.id) },
+        { text: t('上移'), icon: 'up', disabled: first, onclick: () => move(i, -1) },
+        { text: t('下移'), icon: 'down', disabled: last, onclick: () => move(i, 1) },
+        { text: t('從佇列移除'), icon: 'close', onclick: () => remove(track) },
+      ]), { action: 'more' })],
+    });
+    r.firstChild.append(bars());
+    return r;
+  }));
+  markQueue(true);
+}
+
+let shownTrack = null;
+export function markQueue(force = false) {
+  const d = current();
+  const active = d?.sources[d.sourceIndex]?.type === 'Playlist';
+  const id = active && d.playlist.currentId ? String(d.playlist.currentId) : '';
+  const box = $(state.view === 'queue' ? 'queue-rows' : 'side-rows');
+  let now = null;
+  for (const r of box.children) {
+    const on = r.dataset.id === id;
+    if (on) now = r;
+    r.classList.toggle('current', on);
+    if (on) r.firstChild.setAttribute('aria-current', 'true'); else r.firstChild.removeAttribute('aria-current');
+  }
+  // 換曲或換播放器時捲到目前的曲目；使用者正在操作清單時不要搶走捲動位置。
+  const key = `${state.selected}/${id}/${box.id}`;
+  if (now && (key !== shownTrack) && !box.matches(':hover, :focus-within')) {
+    const scroller = box.closest('.scroll') || box;
+    const above = now.previousElementSibling || now; // 留一首在上方，看得出前後順序
+    scroller.scrollTop += above.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    shownTrack = key;
+  } else if (force && !now) shownTrack = null;
+
+  const count = d?.playlist.count || 0;
+  for (const p of document.querySelectorAll('.queue-count')) setText(p, count ? t('{0} 首', count) : '');
+  for (const b of document.querySelectorAll('.queue-clear')) b.hidden = !count;
+  for (const p of document.querySelectorAll('.queue-hint')) {
+    p.hidden = count > 0;
+    setText(p, d ? t('佇列是空的。從音樂庫選擇曲目，就會出現在這裡。') : t('選擇播放器後，這裡會顯示播放佇列。'));
+  }
+}
+
+for (const b of document.querySelectorAll('.queue-clear')) {
+  b.onclick = async () => {
+    const d = current();
+    if (d && await confirm(t('清空播放佇列？'), t('「{1}」的 {0} 首曲目會從佇列移除，並停止播放。音樂檔案不受影響。', d.playlist.count, d.room), t('清空佇列'))) command('clearPlaylist');
+  };
+}
+
+// ---- 操作 -----------------------------------------------------------------
+
+const onAct = (name, fn) => { for (const b of acts(name)) b.onclick = fn; };
+onAct('toggle', () => command('togglePlay'));
+onAct('next', () => command('next'));
+onAct('previous', () => command('previous'));
+onAct('repeat', () => command('setRepeat', !current().transport.repeat));
+onAct('shuffle', () => command('setShuffle', !current().transport.shuffle));
+onAct('standby', () => command('setStandby', !current().standby));
+$('mute').onclick = () => command('setMute', !current().volume.mute);
+$('vol-down').onclick = () => command('stepVolume', -1);
+$('vol-up').onclick = () => command('stepVolume', 1);
+
+const CLICK_TEXT = { now: t('立即播放'), next: t('排在下一首'), end: t('加到佇列最後') };
+export function renderClickAction() { setText($('click-action-text'), t('點選：{0}', CLICK_TEXT[state.settings.clickAction])); }
+$('click-action').onclick = () => openMenu($('click-action'), Object.entries(CLICK_TEXT).map(([key, text]) => ({
+  text, checked: key === state.settings.clickAction,
+  onclick: async () => { state.settings = await api.saveSettings({ clickAction: key }); renderClickAction(); },
+})));
+
+// 滑桿：拖曳期間以使用者的值為準；放開後保留片刻，等播放器回報新狀態。
+function slider(input, { onInput, onCommit }) {
+  let release;
+  input.addEventListener('input', () => {
+    clearTimeout(release);
+    dragging.add(input.id);
+    syncRange(input);
+    onInput(Number(input.value));
+  });
+  input.addEventListener('change', async () => {
+    await onCommit(Number(input.value));
+    clearTimeout(release);
+    release = setTimeout(() => { dragging.delete(input.id); renderPlayer(); }, 700);
+  });
+}
+let lastVolumeSent = 0;
+slider($('volume'), {
+  onInput: (v) => {
+    showLevel(current().volume, v);
+    if (Date.now() - lastVolumeSent > 100) { lastVolumeSent = Date.now(); command('setVolume', v); }
+  },
+  onCommit: (v) => command('setVolume', v),
+});
+slider($('seek'), {
+  onInput: (v) => { setText($('elapsed'), clock(v)); $('seek').setAttribute('aria-valuetext', clock(v)); },
+  onCommit: (v) => command('seek', v),
+});
+
+document.addEventListener('keydown', (e) => {
+  if (!current() || document.querySelector('dialog[open]') || $('menu').matches(':popover-open') || e.target.matches('input, textarea, select')) return;
+  if (e.code === 'Space' && !e.target.closest('button')) { e.preventDefault(); $('toggle').click(); return; }
+  if (!e.ctrlKey && !e.metaKey) return;
+  const target = { ArrowRight: acts('next')[0], ArrowLeft: acts('previous')[0], ArrowUp: $('vol-up'), ArrowDown: $('vol-down') }[e.key];
+  if (target) { e.preventDefault(); if (!target.disabled) target.click(); }
+});
