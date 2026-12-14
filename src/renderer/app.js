@@ -5,6 +5,8 @@ import { api, state, lists, current, statusOf } from './state.js';
 import { renderPlayer, renderTime, renderQueue, markQueue, renderClickAction, resetPlayer } from './player.js';
 import { renderServers, playerChanged, localListChanged, markRadio, onShowView } from './library.js';
 import { renderSchedules } from './schedule.js';
+import { castChanged } from './cast.js';
+import { checkCast, renderYouTube } from './youtube.js';
 
 // ---- 導覽 -----------------------------------------------------------------
 
@@ -21,6 +23,7 @@ function showView(view) {
   renderPlayer();
   renderSystem();
   renderSchedules();
+  renderYouTube();
 }
 onShowView(showView);
 for (const b of navButtons) b.onclick = () => showView(b.dataset.view);
@@ -140,6 +143,7 @@ function openSettings() {
   $('language').value = s.language;
   $('linn-port').value = s.linnPort;
   $('event-port').value = s.eventPort;
+  $('cast-port').value = s.castPort;
   $('settings-error').textContent = '';
   $('settings').showModal();
 }
@@ -149,7 +153,7 @@ $('settings-form').addEventListener('submit', async (e) => {
   try {
     state.settings = await api.saveSettings({
       scanRanges: $('ranges').value.split(/[\n,;]+/), scanOnStart: $('scan-on-start').checked, linnOnly: $('linn-only').checked,
-      volumeCap: $('volume-cap').value, theme: $('theme').value, language: $('language').value, linnPort: $('linn-port').value, eventPort: $('event-port').value,
+      volumeCap: $('volume-cap').value, theme: $('theme').value, language: $('language').value, linnPort: $('linn-port').value, eventPort: $('event-port').value, castPort: $('cast-port').value,
     });
   } catch (err) {
     $('settings-error').textContent = err.message;
@@ -190,7 +194,8 @@ function render() {
   syncLists();
 }
 
-api.on('devices', (devices) => { state.devices = devices; render(); });
+api.on('devices', (devices) => { state.devices = devices; checkCast(); render(); });
+api.on('cast', castChanged);
 api.on('servers', (servers) => { state.servers = servers; renderServers(); renderSystem(); });
 api.on('schedules', (schedules) => { state.schedules = schedules; renderSchedules(); });
 api.on('scan', (scan) => { state.scan = scan; renderScan(); });

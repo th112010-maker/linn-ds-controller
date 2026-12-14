@@ -176,6 +176,11 @@ for (const [label, config] of [['Transport 服務', {}], ['舊韌體,無 Transpo
     await until(() => snap().track.title === 'Blue in Green', '上一首');
     await cmd('seek', 100.7);
     assert.ok(d.s.seconds >= 100 && d.s.seconds <= 101);
+    if (config.transport !== false) {
+      d.s.trackCount++; // 裝置已經換到下一段，但還沒通知
+      await cmd('seek', 50);
+      assert.ok(d.s.seconds >= 50 && d.s.seconds <= 51, '編號過期時重新讀取再跳轉');
+    }
     await cmd('setRepeat', true);
     await cmd('setShuffle', true);
     await until(() => snap().transport.repeat && snap().transport.shuffle, '重複與隨機');

@@ -1,10 +1,13 @@
 'use strict';
 const path = require('node:path');
+const { spawn } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
-const { app, BrowserWindow, ipcMain, Menu, nativeTheme, Notification, powerSaveBlocker, screen, Tray } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, nativeTheme, Notification, powerSaveBlocker, screen, session, shell, Tray } = require('electron');
 const { Controller } = require('../core/controller');
+const { PlayerPage } = require('../core/playerpage');
 const { Scheduler } = require('../core/scheduler');
 const { Settings } = require('../core/settings');
+const youtube = require('../core/youtube');
 const { setLanguage, getLanguage, resolveLanguage, strings, t, fail } = require('../core/i18n');
 
 const PAGE = path.join(__dirname, '../renderer/index.html');
@@ -52,10 +55,50 @@ function createWindow() {
       enableBlinkFeatures: 'LangAttributeAwareFormControlUI' },
   });
   win.once('ready-to-show', () => win.show());
-  win.on('closed', () => { win = null; });
+  win.on('closed', () => { win = null; endPlayback(); });
+  win.webContents.on('render-process-gone', endPlayback);
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   win.loadFile(PAGE);
+}
+
+// ---- YouTube 播放器與電腦的聲音 --------------------------------------------
+
+let playerPage;
+/** 介面關閉或重新載入時，影片與傳送都一起結束。 */
+const endPlayback = () => { playerPage?.send({ cmd: 'quit' }); return controller.caster.stop(); };
+
+// 這些瀏覽器能用 --app 開成沒有分頁列的小視窗；其他的就開一般分頁。
+const APP_WINDOW = /^(msedge|chrome|brave|vivaldi)\.exe$/i;
+
+/** 用預設瀏覽器開啟播放視窗，沿用使用者自己的瀏覽器設定與登入狀態。 */
+async function openPlayer(url) {
+  const custom = process.env.LINN_DS_BROWSER; // 指定其他瀏覽器，也供測試使用：["執行檔", "參數"…]
+  if (custom) { const [exe, ...args] = JSON.parse(custom); spawn(exe, [...args, `--app=${url}`], { detached: true, stdio: 'ignore' }).unref(); return; }
+  if (process.platform === 'win32') {
+    const browser = await app.getApplicationInfoForProtocol('https://').then((x) => x.path, () => '');
+    if (APP_WINDOW.test(path.basename(browser))) {
+      const started = await new Promise((resolve) => {
+        const p = spawn(browser, [`--app=${url}`, '--window-size=560,420'], { detached: true, stdio: 'ignore' });
+        p.once('spawn', () => { p.unref(); resolve(true); });
+        p.once('error', () => resolve(false));
+      });
+      if (started) return;
+    }
+  }
+  await shell.openExternal(url);
+}
+
+function setUpMedia() {
+  const { defaultSession } = session;
+  // 只有控制器自己的頁面能擷取聲音；影像用自己的視窗充數，介面拿到後立刻關掉，不會碰到螢幕內容。
+  defaultSession.setDisplayMediaRequestHandler((request, done) => {
+    if (request.frame?.url.split(/[?#]/)[0] !== PAGE_URL) { done({}); return; }
+    done({ video: request.frame, audio: 'loopbackWithMute' });
+  });
+  defaultSession.setPermissionRequestHandler((_contents, permission, done, details) => {
+    done(['display-capture', 'media'].includes(permission) && details.requestingUrl?.split(/[?#]/)[0] === PAGE_URL);
+  });
 }
 
 // ---- 背景執行 -------------------------------------------------------------
@@ -110,6 +153,7 @@ const handlers = {
   state: () => ({
     devices: controller.deviceList(), servers: controller.serverList(), scan: controller.scanState,
     settings: settings.public(), schedules: scheduleState(), version: app.getVersion(), language: getLanguage(),
+    albums: settings.get('albums'), cast: controller.caster.state, castSupported: process.platform === 'win32',
   }),
   lists: (udn) => controller.device(udn).lists(),
   command: async (udn, name, args) => { const r = await controller.command(udn, name, args); return r ?? null; },
@@ -119,7 +163,21 @@ const handlers = {
   peek: (udn, id) => controller.server(udn).peek(id),
   search: (udn, text, start) => controller.server(udn).search(text, start),
   enqueue: (device, server, items, mode) => controller.enqueue(device, server, items, mode),
-  reload: () => { win?.webContents.reload(); }, // 頁面自己不能換頁（見 will-navigate）
+  reload: async () => { await endPlayback(); win?.webContents.reload(); }, // 頁面自己不能換頁（見 will-navigate）
+  playerOpen: () => playerPage.ensure(),
+  playerSend: (message) => playerPage.send(message),
+  // 錯誤代碼傳不到介面，所以「連不上」用回傳值表示，介面才能說明怎麼處理。
+  castStart: async (udn) => {
+    try { await controller.castStart(udn); return {}; } catch (e) {
+      if (e.code === 'CAST_BLOCKED') return { blocked: e.message };
+      throw e;
+    }
+  },
+  castStop: () => controller.caster.stop(),
+  saveAlbums: (list) => { settings.update({ albums: list }); return settings.get('albums'); },
+  youtubeParse: (text) => youtube.parseMany(text),
+  youtubeInfo: (target) => youtube.lookup(target),
+  youtubeVideos: (ids) => youtube.lookupMany(ids),
   scan: () => { controller.scan().catch((e) => console.error(e.message)); },
   cancelScan: () => controller.cancelScan(),
   addManual: (text) => controller.addManual(text),
@@ -150,6 +208,7 @@ const trusted = (event) => event.senderFrame?.url.split(/[?#]/)[0] === PAGE_URL;
 function registerIpc() {
   // 介面載入時就要知道語言，才不會先閃過另一種文字，所以這一項是同步的。
   ipcMain.on('language', (event) => { event.returnValue = trusted(event) ? { language: getLanguage(), strings: strings() } : null; });
+  ipcMain.on('cast-data', (event, chunk) => { if (trusted(event)) controller.caster.push(Buffer.from(chunk.buffer, chunk.byteOffset, chunk.byteLength)); });
   for (const [name, fn] of Object.entries(handlers)) {
     ipcMain.handle(name, async (event, ...args) => {
       if (!trusted(event)) return { ok: false, error: t('不允許的來源') };
@@ -196,6 +255,10 @@ if (!app.requestSingleInstanceLock()) {
     scheduler = new Scheduler(controller, settings, { log: (m) => { if (!app.isPackaged) console.log(m); } });
     scheduler.on('change', () => { syncBackground(); send('schedules', scheduleState()); });
     scheduler.on('failed', ({ name, text }) => notify(t('排程「{0}」', name), text));
+    controller.on('cast', (cast) => send('cast', cast));
+    playerPage = new PlayerPage({ open: openPlayer, log: (m) => { if (!app.isPackaged) console.log(m); } });
+    playerPage.on('message', (m) => send('player', m));
+    setUpMedia();
     registerIpc();
     buildMenu();
     syncBackground();
@@ -218,12 +281,13 @@ if (!app.requestSingleInstanceLock()) {
     }
   });
 
-  // 結束前取消事件訂閱，釋放裝置端的資源；最多等 2 秒。
+  // 結束前取消事件訂閱，釋放裝置端的資源；最多等 2 秒，正在傳送電腦的聲音時多等一下，讓播放器回到原本的音源。
   app.on('before-quit', (e) => {
     if (stopping || !controller) return;
     stopping = true;
     e.preventDefault();
     scheduler?.stop();
-    Promise.race([controller.stop(), new Promise((r) => setTimeout(r, 2000))]).catch(() => {}).finally(() => app.quit());
+    playerPage?.stop();
+    Promise.race([controller.stop(), new Promise((r) => setTimeout(r, controller.caster.state ? 5000 : 2000))]).catch(() => {}).finally(() => app.quit());
   });
 }

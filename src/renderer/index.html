@@ -51,6 +51,7 @@
   <symbol id="i-folder" viewBox="0 0 24 24" class="line"><path d="M3.500 6.500h6l2 2.500h9v10h-17z"/></symbol>
   <symbol id="i-note" viewBox="0 0 24 24" class="line"><path d="M9 17.500V5.500l10-2v12"/><circle cx="6.500" cy="17.500" r="2.500"/><circle cx="16.500" cy="15.500" r="2.500"/></symbol>
   <symbol id="i-radio" viewBox="0 0 24 24" class="line"><path d="M3.500 9h17v11h-17zM7 9l10-5M15 12.500h2.500"/><circle cx="8.500" cy="14.500" r="2.500"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24" class="line"><path d="M3.500 6h17v12h-17zM10.300 9.300v5.400l4.500-2.700z"/></symbol>
   <symbol id="i-group" viewBox="0 0 24 24" class="line"><path d="M4 5h7v14H4zM13 5h7v14h-7z"/><circle cx="7.500" cy="14" r="1.500"/><circle cx="16.500" cy="14" r="1.500"/></symbol>
 </svg>
 
@@ -64,6 +65,7 @@
   <nav class="nav" aria-label="主要功能">
     <button type="button" data-view="now" title="正在播放"><svg aria-hidden="true"><use href="#i-note"/></svg><span>正在播放</span></button>
     <button type="button" data-view="library" title="音樂庫"><svg aria-hidden="true"><use href="#i-library"/></svg><span>音樂庫</span></button>
+    <button type="button" data-view="youtube" title="YouTube"><svg aria-hidden="true"><use href="#i-video"/></svg><span>YouTube</span></button>
     <button type="button" data-view="queue" title="播放佇列"><svg aria-hidden="true"><use href="#i-queue"/></svg><span>播放佇列</span></button>
     <button type="button" data-view="control" title="控制"><svg aria-hidden="true"><use href="#i-control"/></svg><span>控制</span></button>
     <button type="button" data-view="schedule" title="排程"><svg aria-hidden="true"><use href="#i-calendar"/></svg><span>排程</span></button>
@@ -157,6 +159,33 @@
       </div>
     </section>
 
+    <section class="view" id="view-youtube" aria-labelledby="youtube-title" hidden>
+      <div class="view-head">
+        <h1 id="youtube-title" tabindex="-1">YouTube</h1>
+        <label class="cast-to"><span>聲音</span> <select id="cast-to"><option value="linn">送到 LINN</option><option value="pc">留在這台電腦</option></select></label>
+        <button type="button" class="primary" id="album-add">新增合輯</button>
+      </div>
+      <div class="bar" id="youtube-bar" hidden>
+        <button type="button" class="up" id="youtube-up" title="回上一層（Backspace 或 Alt+↑）"><svg aria-hidden="true"><use href="#i-parent"/></svg><span>回上一層</span></button>
+        <h2 id="album-name"></h2><p class="dim" id="album-count"></p>
+        <button type="button" class="primary" id="album-play">播放合輯</button>
+        <button type="button" class="icon" id="album-more" aria-haspopup="menu" aria-expanded="false" aria-label="合輯的更多動作" title="合輯的更多動作"><svg aria-hidden="true"><use href="#i-more"/></svg></button>
+      </div>
+      <div class="scroll" id="youtube-panel">
+        <ul class="grid videos" id="album-grid"></ul>
+        <div id="album-items" hidden>
+          <form id="album-form" aria-labelledby="album-url-label" novalidate>
+            <label for="album-url" id="album-url-label">加入影片或播放清單的網址</label>
+            <div class="inline"><input id="album-url" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-describedby="album-url-error"><button type="submit">加入</button></div>
+            <p class="help" id="album-url-status" role="status"></p>
+            <p class="error" id="album-url-error" role="alert"></p>
+          </form>
+          <ol class="rows videos" id="album-rows"></ol>
+        </div>
+        <p class="hint" id="youtube-hint" hidden></p>
+      </div>
+    </section>
+
     <section class="view" id="view-queue" aria-labelledby="queue-title" hidden>
       <div class="view-head"><h1 id="queue-title">播放佇列</h1><p class="queue-count dim"></p><button type="button" class="queue-clear">清空佇列</button></div>
       <div class="scroll"><ol class="rows" id="queue-rows"></ol><p class="hint queue-hint" hidden></p></div>
@@ -215,6 +244,15 @@
   </main>
 
   <aside class="side" aria-label="播放器與佇列">
+    <section class="card video" id="video" aria-label="YouTube" hidden>
+      <div class="video-now"><span class="thumb"><svg aria-hidden="true"><use href="#i-video"/></svg><img id="video-art" alt="" hidden></span><p><b id="video-title"></b><span id="video-detail" role="status"></span></p></div>
+      <div class="video-tools">
+        <button type="button" class="icon" id="video-previous" aria-label="上一部影片" title="上一部影片"><svg aria-hidden="true"><use href="#i-prev"/></svg></button>
+        <button type="button" class="icon" id="video-toggle" aria-label="播放" title="播放"><svg aria-hidden="true"><use href="#i-play"/></svg></button>
+        <button type="button" class="icon" id="video-next" aria-label="下一部影片" title="下一部影片"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
+        <button type="button" class="icon" id="video-close" aria-label="停止並關閉影片" title="停止並關閉影片"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+    </section>
     <section class="card device" id="device" aria-labelledby="model">
       <div class="card-head"><h2 id="model">播放器</h2><button type="button" class="icon" id="standby" data-act="standby" aria-label="進入待機" title="進入待機"><svg aria-hidden="true"><use href="#i-power"/></svg></button></div>
       <div class="photo"><svg aria-hidden="true"><use href="#i-speaker"/></svg><img id="photo" alt="" hidden></div>
@@ -273,6 +311,30 @@
   </form>
 </dialog>
 
+<dialog id="album-edit" aria-labelledby="new-title">
+  <form id="new-form" novalidate>
+    <h1 id="new-title"></h1>
+    <div class="stack"><label for="new-name" id="new-name-label"></label><input id="new-name" maxlength="80" autocomplete="off" aria-describedby="new-error"></div>
+    <div class="stack" id="new-urls-row"><label for="new-urls">YouTube 影片或播放清單的網址（每行一個，可以之後再加）</label><textarea id="new-urls" rows="4" spellcheck="false" aria-describedby="new-help new-error"></textarea><p class="help" id="new-help">播放清單要設成公開或不公開。合輯存在這台電腦，不會改動你的 YouTube 帳號。</p></div>
+    <p class="error" id="new-error" role="alert"></p>
+    <div class="actions"><button type="button" id="new-cancel">取消</button><button type="submit" class="primary" id="new-save"></button></div>
+  </form>
+</dialog>
+
+<dialog id="cast-help" aria-labelledby="cast-help-title">
+  <div class="stack-wide">
+    <h1 id="cast-help-title">LINN 收不到電腦的聲音</h1>
+    <p id="cast-help-text"></p>
+    <ol class="steps">
+      <li>在 Windows 的「開始」搜尋「允許應用程式通過 Windows 防火牆」並開啟。</li>
+      <li>按「變更設定」，找到「LINN DS Controller」。</li>
+      <li>勾選它，以及右邊目前使用的網路（私人或公用），按「確定」。</li>
+    </ol>
+    <p class="help">這會讓同一個網路上的裝置能連到這個程式；聲音只會給你選取的那台 LINN。若不同網段之間還有路由器防火牆，也要允許 LINN 連到這台電腦。</p>
+    <div class="actions"><button type="button" id="cast-help-pc">先在電腦播放</button><button type="button" id="cast-help-close">關閉</button><button type="button" class="primary" id="cast-help-retry">再試一次</button></div>
+  </div>
+</dialog>
+
 <dialog id="settings" aria-labelledby="settings-title">
   <form id="settings-form" novalidate>
     <h1 id="settings-title">設定</h1>
@@ -301,6 +363,8 @@
       <div class="field"><label for="linn-port">播放器連接埠</label><input type="number" id="linn-port" min="1" max="65535"></div>
       <div class="field"><label for="event-port">事件接收埠</label><input type="number" id="event-port" min="0" max="65535" aria-describedby="event-help"></div>
       <p id="event-help" class="help">0 代表自動。需要在防火牆開放固定連接埠時才改，重新啟動程式後生效。</p>
+      <div class="field"><label for="cast-port">電腦聲音連接埠</label><input type="number" id="cast-port" min="1" max="65535" aria-describedby="cast-port-help"></div>
+      <p id="cast-port-help" class="help">播放 YouTube 時，LINN 從這個連接埠接收電腦的聲音。</p>
     </details>
 
     <p class="error" id="settings-error" role="alert"></p>

@@ -531,7 +531,11 @@ class LinnDevice extends EventEmitter {
     const s = Math.max(0, Math.floor(Number(seconds)));
     if (!Number.isFinite(s)) throw fail('播放位置不正確');
     if (this.has('Transport')) {
-      return this.#act('Transport', 'SeekSecondAbsolute', { StreamId: int(this.prop('Transport', 'StreamId')), SecondAbsolute: s });
+      const go = (id) => this.#act('Transport', 'SeekSecondAbsolute', { StreamId: int(id), SecondAbsolute: s });
+      try { return await go(this.prop('Transport', 'StreamId')); } catch (e) {
+        if (e.upnpCode !== 800) throw e;
+        return go((await this.#call('Transport', 'StreamInfo')).StreamId); // 剛換曲，快取的還是上一首
+      }
     }
     const type = this.#sourceService();
     if (type !== 'Playlist' && type !== 'Radio') throw fail('目前的音源不支援跳轉');
@@ -675,6 +679,35 @@ class LinnDevice extends EventEmitter {
     if (!preset) throw fail('找不到這個電台');
     await this.#call('Radio', 'SetId', { Value: int(id), Uri: preset.uri });
     return this.#act('Radio', 'Play');
+  }
+
+  // ---- 播放電腦的聲音 -----------------------------------------------------
+
+  /** 記下電台目前的設定與音源，之後才能還原。 */
+  async radioState() {
+    if (!this.has('Radio')) throw fail('這台播放器不支援播放電腦的聲音');
+    const channel = await this.#call('Radio', 'Channel');
+    return { source: this.sourceIndex, id: int((await this.#call('Radio', 'Id')).Value), uri: channel.Uri || '', metadata: channel.Metadata || '' };
+  }
+
+  /** 播放任意串流，不會動到播放佇列。 */
+  async playStream(uri, metadata) {
+    await this.#call('Radio', 'SetChannel', { Uri: uri, Metadata: metadata });
+    return this.#act('Radio', 'Play');
+  }
+
+  /** 結束串流並還原；path 用來確認播放器還在播我們的串流，不是的話只把電台頻道換回來。 */
+  async endStream(path, { source, id, uri, metadata }) {
+    const now = await this.#call('Radio', 'Channel');
+    if (!(now.Uri || '').endsWith(path)) return;
+    const index = int((await this.#call('Product', 'SourceIndex')).Value);
+    const ours = this.sources[index]?.type === 'Radio' && !bool((await this.#call('Product', 'Standby')).Value);
+    if (!ours) return; // 已經切到別的音源或待機；現在改電台設定會把它喚醒或搶走音源
+    await this.#call('Radio', 'Stop');
+    if (id && uri) await this.#call('Radio', 'SetId', { Value: id, Uri: uri });
+    else await this.#call('Radio', 'SetChannel', { Uri: uri, Metadata: metadata });
+    if (source !== index) await this.#call('Product', 'SetSourceIndex', { Value: source });
+    this.#nudge();
   }
 
   invokePin(index) { return this.#act('Pins', 'InvokeIndex', { Index: int(index) }); }

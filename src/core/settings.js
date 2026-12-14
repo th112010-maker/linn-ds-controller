@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { expandRanges } = require('./ranges');
 const { normalizeSchedule, normalizeSkip } = require('./schedule');
+const { normalizeAlbums } = require('./youtube');
 const { LANGUAGES, fail } = require('./i18n');
 
 const DEFAULTS = {
@@ -10,6 +11,7 @@ const DEFAULTS = {
   scanOnStart: true,
   linnPort: 55178,
   eventPort: 0,
+  castPort: 55190, // 播放器從這個埠接收電腦的聲音；固定才方便設定防火牆
   volumeCap: 100,
   linnOnly: true,
   theme: 'dark',
@@ -23,6 +25,8 @@ const DEFAULTS = {
   scheduleRuns: {}, // { 排程 id: { started, ended } } 最近一次執行的日期
   positions: {}, // { 播放器 udn: { uri, seconds } } 佇列最後播放的位置，供排程接續
   keepAwake: true,
+  castTo: 'linn', // YouTube 的聲音：linn 送到播放器、pc 留在電腦
+  albums: [], // YouTube 合輯 [{ id, name, items: [{ id, title, author }] }]
 };
 
 const port = (v, min) => {
@@ -37,6 +41,7 @@ const CHECK = {
   linnOnly: Boolean,
   linnPort: (v) => port(v, 1),
   eventPort: (v) => port(v, 0),
+  castPort: (v) => port(v, 1),
   volumeCap: (v) => {
     const n = Number(v);
     if (!Number.isInteger(n) || n < 1 || n > 100) throw fail('音量上限需介於 1 到 100');
@@ -52,12 +57,15 @@ const CHECK = {
   scheduleRuns: (v) => ({ ...v }),
   positions: (v) => ({ ...v }),
   keepAwake: Boolean,
+  castTo: (v) => (v === 'pc' ? 'pc' : 'linn'),
+  albums: normalizeAlbums,
   known: (v) => v.filter((k) => k && typeof k.udn === 'string' && /^http:\/\//i.test(k.location)),
 };
 
 // 讀取設定檔時，清單中個別損壞的項目只略過該項。
 const LOAD = {
   schedules: (v) => v.flatMap((s) => { try { return [normalizeSchedule(s)]; } catch { return []; } }),
+  albums: (v) => v.flatMap((a) => { try { return normalizeAlbums([a]); } catch { return []; } }),
   skipDates: (v) => v.flatMap((r) => { try { return normalizeSkip([r]); } catch { return []; } }),
 };
 
@@ -91,7 +99,7 @@ class Settings {
     return this.public();
   }
 
-  public() { const { known, schedules, skipDates, scheduleRuns, positions, ...rest } = this.data; return rest; }
+  public() { const { known, schedules, skipDates, scheduleRuns, positions, albums, ...rest } = this.data; return rest; }
 }
 
 module.exports = { Settings, DEFAULTS };

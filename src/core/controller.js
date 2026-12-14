@@ -4,6 +4,7 @@ const { Discovery } = require('./discovery');
 const { EventServer } = require('./gena');
 const { LinnDevice } = require('./device');
 const { MediaServer } = require('./mediaserver');
+const { Caster } = require('./caster');
 const { fetchDescription, isRenderer, isMediaServer, isLinn } = require('./upnp');
 const { expandRanges } = require('./ranges');
 const { fail, msg } = require('./i18n');
@@ -16,7 +17,7 @@ const COMMANDS = new Set([
 
 /** 整合搜尋、裝置與音樂伺服器。事件：devices、servers、scan。 */
 class Controller extends EventEmitter {
-  constructor(settings, { log = () => {}, deviceOptions = {}, discoveryOptions = {}, multicast = true } = {}) {
+  constructor(settings, { log = () => {}, deviceOptions = {}, discoveryOptions = {}, casterOptions = {}, multicast = true } = {}) {
     super();
     Object.assign(this, { settings, log, deviceOptions, discoveryOptions, multicast });
     this.devices = new Map();
@@ -25,6 +26,8 @@ class Controller extends EventEmitter {
     this.seen = new Map();
     this.events = new EventServer();
     this.discovery = new Discovery({ log });
+    this.caster = new Caster({ log, ...casterOptions });
+    this.caster.on('change', () => this.emit('cast', this.caster.state));
     this.progress = { running: false, done: 0, total: 0, found: 0, message: '' };
     this.discovery.on('location', (url) => this.addLocation(url).catch((e) => log(`${url}: ${e.message}`)));
     this.discovery.on('byebye', (udn) => {
@@ -69,6 +72,7 @@ class Controller extends EventEmitter {
     clearInterval(this.searchTimer);
     this.scanAbort?.abort();
     this.discovery.stop();
+    await this.caster.stop();
     await Promise.all([...this.devices.values()].map((d) => d.close()));
     this.events.stop();
   }
@@ -214,6 +218,27 @@ class Controller extends EventEmitter {
     if (name === 'joinSongcast') return d.joinSongcast(this.device(args[0]));
     if (!COMMANDS.has(name)) throw fail('未知的指令：{0}', name);
     return d[name](...args);
+  }
+
+  /** 把電腦的聲音送到播放器。待機時先喚醒，並調回待機前的音量（LINN 喚醒時會改成預設值）。 */
+  async castStart(udn) {
+    const d = this.device(udn);
+    if (!d.online) throw fail('播放器目前離線');
+    const { standby } = d.snapshot();
+    await this.caster.start(d, {
+      port: this.settings.get('castPort'),
+      prepare: async () => {
+        if (!standby) return;
+        const v = this.volumeDevice(udn);
+        const before = v?.volumeInfo.value;
+        await d.setStandby(false);
+        await new Promise((r) => setTimeout(r, this.wakeMs ?? 2500));
+        if (v) await v.setVolume(before, this.settings.get('volumeCap'));
+      },
+    }).catch(async (e) => {
+      if (standby) await d.setStandby(true).catch(() => {}); // 沒成功就別讓它醒著
+      throw e;
+    });
   }
 
   snapshot(udn) {

@@ -199,8 +199,8 @@ progress::-webkit-progress-value { background: var(--accent); }
 
 #view-library { container: library / inline-size; }
 .bar { flex: none; display: flex; align-items: center; gap: 10px; padding: 9px 28px; border-bottom: 1px solid var(--line); }
-#library-up { flex: none; display: flex; align-items: center; gap: 7px; padding-inline: 10px 13px; }
-#library-up svg, .segments svg { width: 18px; height: 18px; }
+#library-up, .up { flex: none; display: flex; align-items: center; gap: 7px; padding-inline: 10px 13px; }
+#library-up svg, .up svg, .segments svg { width: 18px; height: 18px; }
 .crumbs { flex: 1; min-width: 0; }
 /* 路徑太長時由前面的資料夾先縮短，目前的位置盡量完整。 */
 .crumbs ol { display: flex; align-items: center; }
@@ -217,6 +217,23 @@ progress::-webkit-progress-value { background: var(--accent); }
 .segments button:last-child { border-radius: 0 var(--radius) var(--radius) 0; margin-left: -1px; }
 .segments button[aria-pressed="true"] { z-index: 1; border-color: var(--accent); color: var(--accent); box-shadow: inset 0 -2px var(--accent); }
 .segments button:focus-visible { z-index: 2; }
+
+#youtube-bar h2 { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#youtube-bar p { flex: 1 0 auto; }
+#youtube-title:focus { outline: none; }
+.cast-to { display: flex; align-items: center; gap: 8px; }
+.cast-to span { color: var(--dim); }
+#album-form { display: grid; gap: 4px; padding: 14px 10px 6px; max-width: 720px; }
+#album-form label { color: var(--dim); font-size: 13px; }
+#album-form p:empty { display: none; }
+[aria-invalid="true"] { border-color: var(--danger) !important; }
+.grid.videos { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.videos .cover { aspect-ratio: 16 / 9; }
+.videos .tile-tools { aspect-ratio: 16 / 9; }
+.videos .row > .main:has(.num) { grid-template-columns: auto 64px minmax(0, 1fr); }
+.videos .thumb { width: 64px; height: 36px; }
+.stack-wide { display: grid; gap: 14px; }
+.steps { list-style: decimal; padding-left: 22px; display: grid; gap: 6px; }
 
 /* 檔案管理員檢視 */
 .library-body { flex: 1; min-height: 0; display: flex; }
@@ -311,6 +328,14 @@ progress::-webkit-progress-value { background: var(--accent); }
 /* ---- 右側 ---- */
 .side { grid-area: side; display: flex; flex-direction: column; gap: 12px; padding: 12px 12px 12px 0; min-height: 0; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+.video { flex: none; }
+.video-now { display: flex; gap: 12px; align-items: center; padding: 12px 14px 0; }
+.video-now .thumb { flex: none; width: 96px; height: 54px; }
+.video-now p { min-width: 0; }
+.video-now b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-weight: 600; line-height: 1.3; }
+.video-now p span { display: block; color: var(--dim); font-size: 13px; min-height: 1.45em; }
+.video-tools { display: flex; gap: 4px; padding: 2px 8px 6px; }
+#video-close { margin-left: auto; }
 .card-head { display: flex; align-items: center; gap: 8px; padding: 10px 10px 8px 16px; }
 .card-head h2 { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .device { flex: none; padding-bottom: 12px; }
@@ -459,6 +484,7 @@ summary { cursor: pointer; }
 }
 @media (max-height: 760px) {
   .photo { display: none; }
+  .side:has(.video:not([hidden])) .device dl:first-of-type div:nth-child(n + 3) { display: none; } /* 把位置讓給佇列 */
   .nav button { min-height: 42px; }
 }
 @media (prefers-reduced-motion: no-preference) {

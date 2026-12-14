@@ -1,0 +1,8 @@
+html, body { margin: 0; height: 100%; background: #0c0f14; color: #f2f3f5; font: 14px/1.45 "Segoe UI", "Microsoft JhengHei UI", -apple-system, "PingFang TC", sans-serif; }
+body { display: grid; grid-template-rows: minmax(200px, 1fr) auto; }
+/* 說明放在影片外面，不蓋住播放器。 */
+main { min-height: 200px; min-width: 200px; background: #000; }
+main iframe { display: block; width: 100%; height: 100%; border: 0; }
+#note { margin: 0; padding: 8px 14px; color: #a7adb8; }
+#note.warn { color: #ffb877; font-weight: 600; }
+.import { position: fixed; inset: 0; visibility: hidden; }

@@ -22,6 +22,7 @@ class MockDS {
    * @param o.firmware  LINN 自家服務回報的韌體版本；空字串 = 沒有這個服務
    * @param o.image     產品照片網址
    * @param o.volume    false = 沒有音量控制的 DS
+   * @param o.stream    false = 收到串流網址也連不上（例如被防火牆擋住）
    * @param o.events    'accept' | 'refuse'(回 412,如同跨網段的真機)| 'silent'(接受但從不送達)
    */
   constructor(o = {}) {
@@ -34,7 +35,7 @@ class MockDS {
     this.presets = [{ id: 1, uri: 'http://radio/1', metadata: didl({ title: 'Radio Paradise', uri: 'http://radio/1' }) }, { id: 2, uri: 'http://radio/2', metadata: didl({ title: 'BBC Radio 3', uri: 'http://radio/2' }) }];
     this.pins = [{ id: 7, mode: 'tidal', type: 'playlist', uri: 'x://', title: '晨間爵士', description: 'TIDAL 播放清單', artworkUri: '', shuffle: false }];
     this.sources = [['Playlist', 'Playlist', true], ['Radio', 'Radio', true], ['Songcast', 'Receiver', true], ['Phono', 'Analog', true], ['Hidden', 'Digital', false]];
-    this.s = { standby: false, source: 0, state: 'Stopped', volume: 40, mute: false, repeat: false, shuffle: false, id: this.tracks[0].id, seconds: 0, radioId: 0, trackCount: 1, senderUri: '' };
+    this.s = { standby: false, source: 0, state: 'Stopped', volume: 40, mute: false, repeat: false, shuffle: false, id: this.tracks[0].id, seconds: 0, radioId: 0, channel: null, trackCount: 1, senderUri: '' };
     this.server = http.createServer((q, r) => this.#http(q, r));
     this.sockets = new Set();
     this.lpec = net.createServer((c) => {
@@ -64,6 +65,7 @@ class MockDS {
 
   async stop() {
     clearInterval(this.clock);
+    this.hangUp();
     for (const c of this.sockets) c.destroy();
     this.server.closeAllConnections();
     await Promise.all([new Promise((r) => this.server.close(r)), new Promise((r) => this.lpec.close(r))]);
@@ -72,6 +74,7 @@ class MockDS {
   set(patch) { Object.assign(this.s, patch); this.#changed(); }
 
   #now() {
+    if (this.sources[this.s.source][1] === 'Radio' && this.s.channel) return this.s.channel;
     if (this.sources[this.s.source][1] === 'Radio') return this.presets.find((p) => p.id === this.s.radioId);
     return this.sources[this.s.source][1] === 'Playlist' ? this.tracks.find((t) => t.id === this.s.id) : undefined;
   }
@@ -105,6 +108,26 @@ class MockDS {
     if (track) { this.s.seconds = 0; this.s.trackCount++; }
   }
 
+  /** 真的連到串流網址，像真機一樣一直收到切換音源為止。 */
+  #listen() {
+    const { channel } = this.s;
+    this.hangUp();
+    if (!channel || this.o.stream === false) return;
+    const q = http.get(channel.uri, { agent: false, localAddress: this.o.host }, (res) => {
+      this.heard = { status: res.statusCode, type: res.headers['content-type'], bytes: 0, head: Buffer.alloc(0), loud: 0 };
+      const { heard } = this;
+      res.on('data', (c) => {
+        if (heard.head.length < 44) heard.head = Buffer.concat([heard.head, c]).subarray(0, 44);
+        else for (let i = 0; i + 1 < c.length; i += 2) heard.loud = Math.max(heard.loud, Math.abs(c.readInt16LE(i)));
+        heard.bytes += c.length;
+      }).on('error', () => {});
+    });
+    q.on('error', () => {});
+    this.tuner = q;
+  }
+
+  hangUp() { this.tuner?.destroy(); this.tuner = null; }
+
   #skip(step) {
     const i = this.tracks.findIndex((t) => t.id === this.s.id) + step;
     if (this.tracks[i]) this.#play({ id: this.tracks[i].id });
@@ -126,8 +149,8 @@ class MockDS {
     const own = {
       Product: {
         Product: () => ({ Room: this.o.room, Name: this.o.model, Info: '', Url: '', ImageUri: this.o.image, ImageHiresUri: this.o.image }), Model: () => ({ Name: this.o.model }),
-        SetStandby: () => { s.standby = a.Value === '1'; if (s.standby) { s.state = 'Stopped'; s.seconds = 0; s.trackCount++; } },
-        SetSourceIndex: () => { s.source = Number(a.Value); s.state = 'Stopped'; s.trackCount++; },
+        SetStandby: () => { s.standby = a.Value === '1'; if (s.standby) { s.state = 'Stopped'; s.seconds = 0; s.trackCount++; this.hangUp(); } },
+        SetSourceIndex: () => { s.source = Number(a.Value); s.state = 'Stopped'; s.trackCount++; this.hangUp(); },
       },
       Volume: {
         Characteristics: () => ({ VolumeMax: 100, VolumeUnity: 80, VolumeSteps: 1, VolumeMilliDbPerStep: 1024 }),
@@ -155,12 +178,16 @@ class MockDS {
           const t = this.tracks.splice(this.tracks.findIndex((x) => x.id === Number(a.Value)), 1)[0];
           this.tracks.splice(a.AfterId === '0' ? 0 : this.tracks.findIndex((x) => x.id === Number(a.AfterId)) + 1, 0, t);
         },
-        SeekId: () => { if (!this.tracks.some((t) => t.id === Number(a.Value))) fail(800, 'Invalid id'); this.#play({ id: Number(a.Value), source: 0 }); },
+        SeekId: () => { if (!this.tracks.some((t) => t.id === Number(a.Value))) fail(800, 'Invalid id'); this.hangUp(); this.#play({ id: Number(a.Value), source: 0 }); },
       },
       Radio: {
         ...transport, IdArray: () => ({ Token: 1, Array: v.IdArray }),
         ReadList: () => ({ ChannelList: list('ChannelList', a.IdList, this.presets) }),
-        SetId: () => { s.radioId = Number(a.Value); }, Play: () => this.#play({ source: 1 }),
+        Channel: () => s.channel ? { Uri: s.channel.uri, Metadata: s.channel.metadata } : { Uri: this.presets.find((p) => p.id === s.radioId)?.uri || '', Metadata: this.presets.find((p) => p.id === s.radioId)?.metadata || '' },
+        SetChannel: () => { s.channel = a.Uri ? { uri: a.Uri, metadata: a.Metadata } : null; s.radioId = 0; },
+        SetId: () => { s.radioId = Number(a.Value); s.channel = null; },
+        Play: () => { this.#play({ source: 1 }); this.#listen(); },
+        Stop: () => { s.state = 'Stopped'; this.hangUp(); },
       },
       Receiver: { ...transport, Sender: () => v, SetSender: () => { s.senderUri = a.Uri; }, Play: () => this.#play({ source: 2 }) },
       Volkano: { SoftwareVersion: () => ({ aSoftwareVersion: this.o.firmware }) },
