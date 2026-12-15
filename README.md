@@ -1,4 +1,4 @@
-# LINN DS 控制器
+# LINN DS 控制器 LINN DS Controller
 
 **繁體中文** | [English](README.en.md)
 
