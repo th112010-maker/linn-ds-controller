@@ -7,7 +7,7 @@ const { normalizeAlbums } = require('./youtube');
 const { LANGUAGES, fail } = require('./i18n');
 
 const DEFAULTS = {
-  scanRanges: ['192.168.99.0/24'],
+  scanRanges: [], // 其他網段要使用者自己填；本機網段會自動搜尋
   scanOnStart: true,
   linnPort: 55178,
   eventPort: 0,

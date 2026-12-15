@@ -5,7 +5,7 @@
   "description": "Desktop controller for LINN DS / DSM network music players, with cross-subnet control, scheduled playback and YouTube to LINN",
   "main": "src/main/main.js",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "GPL-3.0-only",
   "author": "th112010-maker",
   "scripts": {
     "start": "electron .",

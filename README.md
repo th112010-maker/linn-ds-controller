@@ -128,7 +128,7 @@ The installers are not code-signed, so the first time you open the app:
 
 UPnP discovery (SSDP multicast) does not cross routers, so other subnets have to be scanned:
 
-1. Under Settings › Subnets to scan, enter one per line, such as `192.168.99.0/24`, `192.168.1.10-50` or `10.0.0.5`. `192.168.99.0/24` is filled in by default.
+1. Under Settings › Subnets to scan, enter one per line, such as `192.168.99.0/24`, `192.168.1.10-50` or `10.0.0.5`.
 2. Scanning starts as soon as you save. Players that are found are remembered, and the app connects to them directly the next time.
 
 Routers and firewalls must allow the computer to reach these ports on the player:
@@ -228,6 +228,10 @@ Add schedules on the Schedules page, for example radio at 09:00 and standby at 1
 YouTube and YouTube Music are trademarks of Google LLC. The YouTube pages in this app are YouTube's own website, and YouTube's Terms of Service apply.
 
 Author: th112010-maker. Copyright © 2026 th112010-maker.
+
+## License
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License, version 3, as published by the Free Software Foundation. It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; see the [LICENSE](LICENSE) file for details.
 
 ## Development
 
