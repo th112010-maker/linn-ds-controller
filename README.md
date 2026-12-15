@@ -60,6 +60,7 @@ Download the Windows installer (64-bit) from this project's **Releases** page. M
 
 | Version | Highlights |
 | --- | --- |
+| 3.1.4 | New app icon (a play button sending out sound waves); the mascot Pu on the welcome screen and in About |
 | 3.1.3 | New installations start in English (switch to Traditional Chinese with one click); LINN spelled consistently in the English interface |
 | 3.1.2 | YouTube sound is sent to LINN over Songcast, so it stays almost in sync with the picture (previously 3–5 s behind) |
 | 3.1.1 | Automatic updates; the installer includes the GPL-3.0 license; no default subnet to scan |
