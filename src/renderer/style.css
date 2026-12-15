@@ -81,8 +81,8 @@ input[type="range"]:disabled::-webkit-slider-thumb { visibility: hidden; }
 }
 .titlebar button, dialog, [popover] { -webkit-app-region: no-drag; }
 .mark { width: 28px; height: 28px; }
-.mark circle { fill: none; stroke: currentColor; stroke-width: 1.4; }
-.mark path { fill: var(--accent); }
+.mark .play { fill: currentColor; stroke: currentColor; stroke-width: 1; stroke-linejoin: round; }
+.mark .wave { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; }
 .brand { flex: 1; font-size: 15px; letter-spacing: 0.14em; }
 #players { display: flex; align-items: center; gap: 10px; background: none; border-color: transparent; max-width: 46vw; }
 #players:hover, #players[aria-expanded="true"] { background: var(--raised); }
@@ -151,6 +151,9 @@ progress::-webkit-progress-value { background: var(--accent); }
 .welcome { margin: auto; max-width: 400px; display: grid; gap: 14px; justify-items: start; padding: 20px; }
 .welcome form { width: 100%; }
 .welcome label { display: block; margin-bottom: 4px; }
+.mascot { width: 140px; height: 140px; }
+.welcome .mascot { margin: 0 0 -6px -14px; }
+@keyframes mascot-bob { 50% { translate: 0 -6px; } }
 .inline { display: flex; gap: 8px; }
 .inline input { flex: 1; min-width: 0; }
 
@@ -459,6 +462,8 @@ textarea { resize: vertical; width: 100%; font-variant-numeric: tabular-nums; }
 summary { cursor: pointer; }
 .about-name { font-weight: 600; margin-bottom: 2px; }
 .about .help + .help { margin-top: 8px; }
+.about-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.about-head .mascot { width: 56px; height: 56px; }
 .known li { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); padding: 6px 0; }
 .known span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 
@@ -506,6 +511,7 @@ summary { cursor: pointer; }
 @media (prefers-reduced-motion: no-preference) {
   .shelf { scroll-behavior: smooth; }
   .tile-tools { transition: opacity 0.12s; }
+  .welcome .mascot { animation: mascot-bob 2.6s ease-in-out infinite; }
 }
 @media (forced-colors: active) {
   input[type="range"]::-webkit-slider-runnable-track { border: 1px solid CanvasText; }

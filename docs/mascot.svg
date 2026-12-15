@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9fe0ff"/><stop offset="1" stop-color="#2f8fd8"/>
+    </linearGradient>
+    <linearGradient id="oru" gradientUnits="userSpaceOnUse" x1="200" y1="200" x2="824" y2="824">
+      <stop offset="0" stop-color="#ffb46a"/><stop offset="1" stop-color="#f07818"/>
+    </linearGradient>
+    <linearGradient id="cup" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3b424d"/><stop offset="1" stop-color="#1a1e24"/>
+    </linearGradient>
+  </defs>
+
+  <path d="M332 840 A180 34 0 0 1 692 840" fill="none" stroke="url(#oru)" stroke-width="22" stroke-linecap="round"/>
+  <path d="M242 840 A270 50 0 0 1 782 840" fill="none" stroke="url(#oru)" stroke-width="16" stroke-linecap="round"/>
+  <path d="M152 840 A360 66 0 0 1 872 840" fill="none" stroke="url(#oru)" stroke-width="11" stroke-linecap="round"/>
+  <!-- 水滴身體 -->
+  <path d="M512 220 C 560 320 704 456 704 610 C 704 736 618 822 512 822 C 406 822 320 736 320 610 C 320 456 464 320 512 220 Z" fill="url(#water)"/>
+  <path d="M440 380 C 412 420 384 470 376 520" fill="none" stroke="#ffffff" stroke-width="26" stroke-linecap="round" opacity="0.7"/>
+  <circle cx="372" cy="568" r="13" fill="#ffffff" opacity="0.7"/>
+  <!-- 臉 -->
+  <circle cx="450" cy="612" r="30" fill="#14233a"/>
+  <circle cx="574" cy="612" r="30" fill="#14233a"/>
+  <circle cx="460" cy="600" r="10" fill="#ffffff"/>
+  <circle cx="584" cy="600" r="10" fill="#ffffff"/>
+  <ellipse cx="404" cy="664" rx="28" ry="14" fill="#ff8a7a" opacity="0.6"/>
+  <ellipse cx="620" cy="664" rx="28" ry="14" fill="#ff8a7a" opacity="0.6"/>
+  <path d="M484 672 Q 512 700 540 672" fill="none" stroke="#14233a" stroke-width="12" stroke-linecap="round"/>
+  <!-- 耳機 -->
+  <path d="M320 620 C 316 400 708 400 704 620" fill="none" stroke="#262b33" stroke-width="36" stroke-linecap="round"/>
+  <rect x="284" y="548" width="84" height="140" rx="40" fill="url(#cup)"/>
+  <rect x="656" y="548" width="84" height="140" rx="40" fill="url(#cup)"/>
+  <rect x="352" y="568" width="26" height="100" rx="13" fill="url(#oru)"/>
+  <rect x="646" y="568" width="26" height="100" rx="13" fill="url(#oru)"/>
+  <path d="M332 840 A180 34 0 0 0 692 840" fill="none" stroke="url(#oru)" stroke-width="22" stroke-linecap="round"/>
+  <path d="M242 840 A270 50 0 0 0 782 840" fill="none" stroke="url(#oru)" stroke-width="16" stroke-linecap="round"/>
+  <path d="M152 840 A360 66 0 0 0 872 840" fill="none" stroke="url(#oru)" stroke-width="11" stroke-linecap="round"/>
+  <g transform="translate(840 330) rotate(12) scale(1)" fill="url(#oru)">
+    <ellipse cx="0" cy="0" rx="26" ry="19" transform="rotate(-20)"/>
+    <rect x="17" y="-110" width="12" height="110" rx="6"/>
+    <path d="M23 -110 C 60 -96 66 -70 52 -48 C 56 -72 44 -84 23 -86 Z"/>
+  </g>
+  <g transform="translate(190 360) rotate(-12) scale(0.75)" fill="url(#oru)">
+    <ellipse cx="0" cy="0" rx="26" ry="19" transform="rotate(-20)"/>
+    <rect x="17" y="-110" width="12" height="110" rx="6"/>
+    <path d="M23 -110 C 60 -96 66 -70 52 -48 C 56 -72 44 -84 23 -86 Z"/>
+  </g>
+</svg>

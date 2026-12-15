@@ -1,5 +1,7 @@
 # LINN DS Controller
 
+<img src="docs/mascot.svg" alt="Pu, the app's mascot: a water drop wearing headphones. In Scots, a linn is a waterfall or the pool below it." width="150" align="right">
+
 **English** | [繁體中文](README.zh-TW.md)
 
 A Windows desktop app for controlling LINN DS / DSM network music players. It can control LINN players on other subnets, play on a schedule, and send YouTube sound to your LINN.

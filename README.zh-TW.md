@@ -1,5 +1,7 @@
 # LINN DS 控制器 LINN DS Controller
 
+<img src="docs/mascot.svg" alt="吉祥物小瀑：一滴戴耳機的水。蘇格蘭語的 linn 是瀑布，或瀑布下的水潭。" width="150" align="right">
+
 [English](README.md) | **繁體中文**
 
 控制 LINN DS / DSM 網路播放器的 Windows 桌面程式，支援跨網段 LINN 播放器控制、排程播放，以及把 YouTube 的聲音送到 LINN。
