@@ -361,6 +361,11 @@ test('從 1.x 升級：沒改過的外觀換成深色，自己選的保留', (t)
   s.update({ theme: 'system' });
   assert.equal(new Settings(file).get('theme'), 'system', '在 2.0 選了跟隨系統就不再更動');
   assert.equal(load({}).get('folderView'), 'grid');
+  assert.equal(new Settings().get('language'), 'en', '新安裝以英文為主');
+  assert.equal(load({}).get('language'), 'en');
+  assert.equal(load({ language: 'zh-Hant' }).get('language'), 'zh-Hant', '已選的語言保留');
+  assert.equal(load({ language: 'system' }).get('language'), 'system', '原本跟隨系統的照舊');
+  assert.equal(load({ language: 'fr' }).get('language'), 'en');
   assert.equal(load({ folderView: 'list' }).get('folderView'), 'list');
   assert.equal(load({ folderView: 'x' }).get('folderView'), 'grid');
 });

@@ -56,6 +56,7 @@ Download the Windows installer (64-bit) from this project's **Releases** page. M
 
 | Version | Highlights |
 | --- | --- |
+| 3.1.3 | New installations start in English (switch to Traditional Chinese with one click); LINN spelled consistently in the English interface |
 | 3.1.2 | YouTube sound is sent to LINN over Songcast, so it stays almost in sync with the picture (previously 3–5 s behind) |
 | 3.1.1 | Automatic updates; the installer includes the GPL-3.0 license; no default subnet to scan |
 | 3.1.0 | YouTube Music and YouTube built into the app, with sign-in to your own account; only YouTube's sound is sent to LINN, in 24-bit |
@@ -96,7 +97,7 @@ The app has these pages:
 
 Choose the player at the top right. "On click" at the bottom decides whether clicking a track plays it now, plays it next or adds it to the queue. The default appearance is dark; you can change it to light or to match the system in Settings.
 
-The interface is available in Traditional Chinese and English. Click "English" or "繁體中文" at the bottom left to switch at once, without restarting and without interrupting playback. By default the app follows the operating system's language; you can choose one under Settings › Language. Only the hint text in date fields changes after the next start. Content from players and music servers, such as track and room names, is not translated.
+The interface is available in English and Traditional Chinese. Click "English" or "繁體中文" at the bottom left to switch at once, without restarting and without interrupting playback. A new installation starts in English; to follow the operating system's language instead, choose it under Settings › Language. Updating keeps the language you already use. Only the hint text in date fields changes after the next start. Content from players and music servers, such as track and room names, is not translated.
 
 "Space optimisation" is not shown because LINN does not expose it. Qobuz and TIDAL require the services' authorization and cannot be browsed directly; save content as Pins in the Linn App and play it from Pins.
 

@@ -18,7 +18,7 @@ const DEFAULTS = {
   volumeCap: 100,
   linnOnly: true,
   theme: 'dark',
-  language: 'system', // system 跟隨作業系統、zh-Hant、en
+  language: 'en', // 新安裝以英文為主，繁體中文由使用者自己切換；system 跟隨作業系統、zh-Hant、en。已存過設定的舊版使用者保留原本的選擇
   clickAction: 'now', // 點選曲目時：now 立即播放、next 排下一首、end 加到最後
   folderView: 'grid', // 音樂庫「資料夾」的檢視：grid 縮圖、list 檔案管理員
   selected: '',
@@ -59,7 +59,7 @@ const CHECK = {
     return n;
   },
   theme: (v) => (['system', 'light', 'dark'].includes(v) ? v : 'dark'),
-  language: (v) => (LANGUAGES.includes(v) ? v : 'system'),
+  language: (v) => (LANGUAGES.includes(v) || v === 'system' ? v : 'en'),
   clickAction: (v) => (['now', 'next', 'end'].includes(v) ? v : 'now'),
   folderView: (v) => (v === 'list' ? 'list' : 'grid'),
   selected: String,
