@@ -218,6 +218,16 @@ progress::-webkit-progress-value { background: var(--accent); }
 .segments button[aria-pressed="true"] { z-index: 1; border-color: var(--accent); color: var(--accent); box-shadow: inset 0 -2px var(--accent); }
 .segments button:focus-visible { z-index: 2; }
 
+/* 網站由主程序疊在 .site 的位置上；載入前與連不上時才看得到裡面的文字。 */
+.site-bar { flex: none; display: flex; align-items: center; gap: 12px; padding: 0 18px; border-bottom: 1px solid var(--line); }
+.site-bar .tabs { flex: 0 1 auto; }
+.site-tools { flex: 1; min-width: 0; display: flex; align-items: center; gap: 2px; justify-content: flex-end; }
+.site-tools p { flex: 0 1 auto; min-width: 50px; margin-left: 8px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.site { flex: 1; min-height: 0; padding: 10px 28px; }
+.site:focus-visible { outline-offset: -2px; }
+.albums { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+body:has(#site:not([hidden])) #toasts { width: 280px; right: 10px; } /* 不能讓網站蓋住通知 */
+
 #youtube-bar h2 { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #youtube-bar p { flex: 1 0 auto; }
 #youtube-title:focus { outline: none; }

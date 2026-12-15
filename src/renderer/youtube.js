@@ -1,8 +1,9 @@
-// YouTube 頁：存在這台電腦的合輯，以及右側的官方播放器。聲音可以送到 LINN（見 cast.js）。
+// YouTube 頁：YouTube Music 與 YouTube 網站（見 site.js）、存在這台電腦的合輯，以及右側的播放控制。
 import { $, el, iconButton, setIcon, setLabel, setText, showImage, confirm, fillRows, openMenu, row, run, tile, toast } from './ui.js';
 import { t } from './i18n.js';
 import { api, state, takeover } from './state.js';
 import { castingTo, explainCastError, onCast, startCast, stopCast } from './cast.js';
+import { mode, renderSite, setMode, site, syncMute, toLinn, watchSite } from './site.js';
 import { renderPlayer } from './player.js';
 
 const IDLE_MS = 60000; // 暫停這麼久就停止傳送，把電腦喇叭還給使用者
@@ -14,7 +15,6 @@ let repeat = false;
 let shuffle = false;
 let idle;
 
-const toLinn = () => state.castSupported && state.settings.castTo === 'linn';
 const currentItem = () => play && play.items[play.order[play.at]];
 const album = () => state.albums.find((a) => a.id === opened);
 
@@ -112,6 +112,7 @@ async function connect() {
 /** from：視窗被關掉後重開時，從原本的位置接續。 */
 async function load(from = 0) {
   const mine = play;
+  site.pause(); // 網站和合輯不同時播
   Object.assign(play, { seconds: from, duration: from ? play.duration : 0, loaded: false, note: t('正在開啟播放視窗…') });
   const item = currentItem();
   try {
@@ -152,10 +153,11 @@ function step(by, auto = false) {
   load();
 }
 
-function close() {
+/** keep：網站要接著播，LINN 的連線留著用。 */
+function close(keep = false) {
   play = null;
   tell('quit');
-  if (state.cast) stopCast();
+  if (state.cast && !keep) stopCast();
   render();
 }
 
@@ -163,8 +165,11 @@ const toggle = () => { if (play.status === 'Playing' || play.status === 'Bufferi
 const canStep = (by) => repeat || play.order[play.at + by] !== undefined;
 
 onCast((what) => {
-  if (what === 'ended' && play) pause(); else render();
+  if (what === 'ended') { if (play) pause(); else site.pause(); }
+  syncMute();
+  render();
 });
+watchSite(() => render(), () => { if (play) close(true); });
 
 /** 播放器已經改放別的東西或進入待機，就不再傳送。 */
 let onAir = false;
@@ -177,17 +182,24 @@ export function checkCast() {
 }
 
 // 正在把聲音送到選取的播放器時，播放畫面與播放鍵都對應到影片。
-const mine = (d) => play && castingTo(d);
-takeover.show = (d) => (!mine(d) ? d : {
-  ...d,
-  track: { title: currentItem().title, artist: currentItem().author, album: `YouTube · ${play.name}`, art: art(currentItem().id), streamTitle: '' },
-  transport: {
-    ...d.transport, state: play.status, live: play.status !== 'Paused', controllable: true, canPause: true, canSeek: play.duration > 0,
-    canNext: canStep(1), canPrevious: canStep(-1), canRepeat: true, canShuffle: true, repeat, shuffle,
-  },
-  time: { duration: play.duration, seconds: play.seconds, at: play.time },
-});
-const controls = {
+const now = () => (play
+  ? { ...play, title: currentItem().title, artist: currentItem().author, album: `YouTube · ${play.name}`, art: art(currentItem().id) }
+  : site.now);
+const mine = (d) => now() && castingTo(d);
+takeover.show = (d) => {
+  if (!mine(d)) return d;
+  const x = now();
+  const can = play ? { canNext: canStep(1), canPrevious: canStep(-1), canRepeat: true, canShuffle: true, repeat, shuffle }
+    : { canNext: true, canPrevious: true, canRepeat: false, canShuffle: false, repeat: false, shuffle: false };
+  return {
+    ...d,
+    track: { title: x.title, artist: x.artist, album: x.album, art: x.art, streamTitle: '' },
+    transport: { ...d.transport, state: x.status, live: x.status !== 'Paused', controllable: true, canPause: true, canSeek: x.duration > 0, ...can },
+    time: { duration: x.duration, seconds: x.seconds, at: x.time },
+  };
+};
+const siteControls = { togglePlay: site.toggle, next: site.next, previous: site.previous, seek: site.seek };
+const albumControls = {
   togglePlay: toggle,
   next: () => step(1),
   previous: () => step(-1),
@@ -196,6 +208,7 @@ const controls = {
   setShuffle: (on) => { shuffle = on; setOrder(play.order[play.at]); render(); },
 };
 takeover.command = (name, args) => {
+  const controls = play ? albumControls : siteControls;
   if (!controls[name] || !mine(state.devices.find((d) => d.udn === state.selected))) return false;
   controls[name](...args);
   return true;
@@ -205,27 +218,27 @@ takeover.command = (name, args) => {
 
 function renderVideo() {
   clearTimeout(idle);
-  $('video').hidden = !play;
-  if (!play) return;
-  if (play.status === 'Paused' && state.cast) idle = setTimeout(stopCast, IDLE_MS);
-  const item = currentItem();
-  const d = state.cast && state.devices.find((x) => x.udn === state.cast.udn);
-  setText($('video-title'), item.title);
-  $('video-title').title = item.title;
-  showImage($('video-art'), art(item.id));
-  setText($('video-detail'), play.note || (state.cast?.connected ? t('聲音送到「{0}」', d?.room || 'LINN')
+  const x = now();
+  $('video').hidden = !x;
+  if (!x) return;
+  if (x.status === 'Paused' && !x.note && state.cast) idle = setTimeout(stopCast, IDLE_MS);
+  const d = state.cast && state.devices.find((dev) => dev.udn === state.cast.udn);
+  setText($('video-title'), x.title);
+  $('video-title').title = x.title;
+  showImage($('video-art'), x.art);
+  setText($('video-detail'), x.note || (state.cast?.connected ? t('聲音送到「{0}」', d?.room || 'LINN')
       : toLinn() ? t('已暫停，尚未連接 LINN') : t('聲音從這台電腦播放')));
-  const going = play.status === 'Playing' || play.status === 'Buffering';
+  const going = x.status === 'Playing' || x.status === 'Buffering';
   setIcon($('video-toggle'), going ? 'pause' : 'play');
   setLabel($('video-toggle'), going ? t('暫停') : t('播放'));
-  $('video-toggle').disabled = play.status === 'Waiting';
-  $('video-next').disabled = !canStep(1);
-  $('video-previous').disabled = !canStep(-1);
+  $('video-toggle').disabled = play ? play.status === 'Waiting' : Boolean(x.note);
+  $('video-next').disabled = Boolean(play) && !canStep(1);
+  $('video-previous').disabled = Boolean(play) && !canStep(-1);
 }
-$('video-toggle').onclick = toggle;
-$('video-next').onclick = () => step(1);
-$('video-previous').onclick = () => step(-1);
-$('video-close').onclick = close;
+$('video-toggle').onclick = () => (play ? toggle() : site.toggle());
+$('video-next').onclick = () => (play ? step(1) : site.next());
+$('video-previous').onclick = () => (play ? step(-1) : site.previous());
+$('video-close').onclick = () => (play ? close() : site.close());
 
 // ---- 合輯 -----------------------------------------------------------------
 
@@ -279,12 +292,14 @@ function editItems(a, fn) {
 }
 
 export function renderYouTube() {
+  renderSite();
   if (state.view !== 'youtube') return;
   if (opened && !album()) opened = null;
   const a = album();
   const now = currentItem()?.id;
+  $('albums-panel').hidden = mode() !== 'albums';
   $('youtube-bar').hidden = !a;
-  $('album-add').hidden = Boolean(a);
+  $('album-add').hidden = Boolean(a) || mode() !== 'albums';
   $('album-items').hidden = !a;
   $('album-grid').hidden = Boolean(a);
   $('youtube-hint').hidden = a ? a.items.length > 0 : state.albums.length > 0;
@@ -420,23 +435,27 @@ $('new-form').addEventListener('submit', async (e) => {
 
 // ---- 聲音要送到哪裡 -------------------------------------------------------
 
+const again = () => { if (play) resume(); else if (site.now) site.resume(); };
 async function setCastTo(castTo) {
+  const going = play ? ['Playing', 'Buffering'].includes(play.status) : site.going;
   const saved = await run(api.saveSettings({ castTo }));
   if (!saved) return;
   state.settings = saved;
   if (castTo === 'pc' && state.cast) {
-    const going = play?.status === 'Playing' || play?.status === 'Buffering';
     await stopCast();
-    if (play && going) resume();
-  } else if (castTo === 'linn' && play?.status === 'Playing') { tell('pause'); resume(); }
+    if (going) again();
+  } else if (castTo === 'linn' && going) { if (play) tell('pause'); again(); }
+  syncMute();
   render();
 }
 $('cast-to').onchange = () => setCastTo($('cast-to').value);
 $('cast-help-close').onclick = () => $('cast-help').close();
-$('cast-help-retry').onclick = () => { $('cast-help').close(); if (play) resume(); };
-$('cast-help-pc').onclick = async () => { $('cast-help').close(); await setCastTo('pc'); if (play) resume(); };
+$('cast-help-retry').onclick = () => { $('cast-help').close(); again(); };
+$('cast-help-pc').onclick = async () => { $('cast-help').close(); await setCastTo('pc'); again(); };
+for (const b of $('youtube-tabs').children) b.onclick = async () => { await setMode(b.dataset.key); renderYouTube(); };
 
 function render() {
+  syncMute(); // 聲音的來源可能剛換過
   renderVideo();
   renderYouTube();
   renderPlayer();

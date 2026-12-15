@@ -118,7 +118,7 @@ class MockDS {
       const { heard } = this;
       res.on('data', (c) => {
         if (heard.head.length < 44) heard.head = Buffer.concat([heard.head, c]).subarray(0, 44);
-        else for (let i = 0; i + 1 < c.length; i += 2) heard.loud = Math.max(heard.loud, Math.abs(c.readInt16LE(i)));
+        else for (let i = (3 - ((heard.bytes - 44) % 3)) % 3; i + 2 < c.length; i += 3) heard.loud = Math.max(heard.loud, Math.abs(c.readIntLE(i, 3)) >> 8);
         heard.bytes += c.length;
       }).on('error', () => {});
     });

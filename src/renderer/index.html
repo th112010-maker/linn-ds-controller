@@ -36,6 +36,7 @@
   <symbol id="i-left" viewBox="0 0 24 24" class="line"><path d="M14.500 6l-6 6 6 6"/></symbol>
   <symbol id="i-right" viewBox="0 0 24 24" class="line"><path d="M9.500 6l6 6-6 6"/></symbol>
   <symbol id="i-network" viewBox="0 0 24 24" class="line"><path d="M9 4h6v5H9zM3.500 15h6v5h-6zM14.500 15h6v5h-6zM12 9v3M6.500 15v-3h11v3"/></symbol>
+  <symbol id="i-reload" viewBox="0 0 24 24" class="line"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4M19.5 3.5v4h-4"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24" class="line"><path d="M4 11.500L12 4.500l8 7M6.500 10v9.500h11V10M10.500 19.500v-5h3v5"/></symbol>
   <symbol id="i-parent" viewBox="0 0 24 24" class="line"><path d="M12 19.500v-15M5.500 11L12 4.500l6.500 6.500"/></symbol>
   <symbol id="i-grid" viewBox="0 0 24 24" class="line"><path d="M4 4h6.500v6.500H4zM13.500 4H20v6.500h-6.500zM4 13.500h6.500V20H4zM13.500 13.500H20V20h-6.500z"/></symbol>
@@ -165,6 +166,26 @@
         <label class="cast-to"><span>聲音</span> <select id="cast-to"><option value="linn">送到 LINN</option><option value="pc">留在這台電腦</option></select></label>
         <button type="button" class="primary" id="album-add">新增合輯</button>
       </div>
+      <div class="site-bar">
+        <div class="tabs" id="youtube-tabs" role="tablist" focusgroup="tablist nomemory" aria-labelledby="youtube-title">
+          <button type="button" role="tab" id="mode-music" data-key="music" aria-selected="true" focusgroupstart>YouTube Music</button>
+          <button type="button" role="tab" id="mode-video" data-key="video" aria-selected="false">YouTube</button>
+          <button type="button" role="tab" id="mode-albums" data-key="albums" aria-selected="false">我的合輯</button>
+        </div>
+        <div class="site-tools" id="site-tools">
+          <button type="button" class="icon" id="site-back" aria-label="上一頁" title="上一頁"><svg aria-hidden="true"><use href="#i-left"/></svg></button>
+          <button type="button" class="icon" id="site-forward" aria-label="下一頁" title="下一頁"><svg aria-hidden="true"><use href="#i-right"/></svg></button>
+          <button type="button" class="icon" id="site-reload" aria-label="重新整理" title="重新整理"><svg aria-hidden="true"><use href="#i-reload"/></svg></button>
+          <button type="button" class="icon" id="site-home" aria-label="網站首頁" title="網站首頁"><svg aria-hidden="true"><use href="#i-home"/></svg></button>
+          <p class="dim" id="site-address"></p>
+          <button type="button" class="icon" id="site-more" aria-haspopup="menu" aria-expanded="false" aria-label="網站的更多動作" title="網站的更多動作"><svg aria-hidden="true"><use href="#i-more"/></svg></button>
+        </div>
+      </div>
+      <div class="site" id="site" role="tabpanel" aria-labelledby="mode-music" tabindex="0" title="按 Enter 或 F6 操作網站，再按 F6 回到控制器">
+        <p class="hint" id="site-hint" role="status"></p>
+        <button type="button" id="site-retry" hidden>再試一次</button>
+      </div>
+      <div class="albums" id="albums-panel" role="tabpanel" aria-labelledby="mode-albums" hidden>
       <div class="bar" id="youtube-bar" hidden>
         <button type="button" class="up" id="youtube-up" title="回上一層（Backspace 或 Alt+↑）"><svg aria-hidden="true"><use href="#i-parent"/></svg><span>回上一層</span></button>
         <h2 id="album-name"></h2><p class="dim" id="album-count"></p>
@@ -183,6 +204,7 @@
           <ol class="rows videos" id="album-rows"></ol>
         </div>
         <p class="hint" id="youtube-hint" hidden></p>
+      </div>
       </div>
     </section>
 

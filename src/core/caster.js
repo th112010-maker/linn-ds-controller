@@ -7,7 +7,8 @@ const { fail, t } = require('./i18n');
 const xml = require('./xml');
 
 const RATE = 48000;
-const FRAME = 4; // 16 位元、雙聲道
+const BITS = 24;
+const FRAME = (BITS / 8) * 2; // 雙聲道
 const MAX_LAG = RATE * FRAME * 2; // 播放器來不及收時最多積 2 秒，再多就丟掉，免得越來越慢
 
 /** 檔案長度填 0：LINN 會當成沒有結尾的串流。 */
@@ -21,7 +22,7 @@ function wavHeader() {
   h.writeUInt32LE(RATE, 24);
   h.writeUInt32LE(RATE * FRAME, 28);
   h.writeUInt16LE(FRAME, 32);
-  h.writeUInt16LE(16, 34);
+  h.writeUInt16LE(BITS, 34);
   h.write('data', 36);
   return h;
 }
@@ -94,7 +95,7 @@ class Caster extends EventEmitter {
     if (!this.session) this.#close();
   }
 
-  /** 送出一段 16 位元、48 kHz、雙聲道的聲音。 */
+  /** 送出一段 24 位元、48 kHz、雙聲道的聲音。 */
   push(chunk) {
     for (const res of this.clients) if (res.writableLength < MAX_LAG) res.write(chunk);
   }

@@ -9,6 +9,7 @@ const { Settings } = require('../src/core/settings');
 const { Controller } = require('../src/core/controller');
 const { parseYouTube, parseMany, lookup, lookupMany, normalizeAlbums } = require('../src/core/youtube');
 const { PlayerPage } = require('../src/core/playerpage');
+const { isInside, readMedia } = require('../src/main/site');
 const { MockDS } = require('./mock/mock-ds');
 
 const until = async (fn, what, ms = 8000) => {
@@ -29,8 +30,8 @@ async function setup(t, configs = [{}], cast = {}) {
   await c.start();
   for (const d of ds) await c.addLocation(d.location, { force: true });
   await until(() => ds.every((d) => c.snapshot(d.udn).online), '播放器連線');
-  const tone = Buffer.alloc(3840);
-  for (let i = 0; i < tone.length; i += 2) tone.writeInt16LE(i % 4 ? 9000 : -9000, i);
+  const tone = Buffer.alloc(5760);
+  for (let i = 0; i < tone.length; i += 3) tone.writeIntLE((i % 6 ? 9000 : -9000) * 256, i, 3);
   const feed = setInterval(() => c.caster.push(tone), 20);
   t.after(async () => { clearInterval(feed); await c.stop(); await Promise.all(ds.map((d) => d.stop())); });
   return { c, ds };
@@ -47,7 +48,7 @@ test('電腦的聲音：播放器真的收到聲音，停止後回到原本的�
   assert.equal(d.heard.type, 'audio/wav');
   const h = d.heard.head;
   assert.equal(h.toString('latin1', 0, 4) + h.toString('latin1', 8, 16), 'RIFFWAVEfmt ');
-  assert.deepEqual([h.readUInt32LE(4), h.readUInt16LE(20), h.readUInt16LE(22), h.readUInt32LE(24), h.readUInt16LE(34)], [0, 1, 2, 48000, 16], '長度 0 代表連續串流');
+  assert.deepEqual([h.readUInt32LE(4), h.readUInt16LE(20), h.readUInt16LE(22), h.readUInt32LE(24), h.readUInt16LE(34)], [0, 1, 2, 48000, 24], '長度 0 代表連續串流');
   assert.match(d.s.channel.uri, new RegExp(`:${c.settings.get('castPort')}/`), '使用設定的連接埠');
   assert.equal(d.s.source, 1);
   await c.caster.stop();
@@ -207,4 +208,17 @@ test('播放視窗：其他網站、猜測的網址都連不上；開不起來�
   const guess = browse(`http://${page.host}/guess/`, port);
   await until(() => wrong.got.status && guess.got.status, '回應');
   assert.deepEqual([wrong.got.status, guess.got.status], [404, 404]);
+});
+
+test('程式內的網站：只留 YouTube 與 Google 登入頁，其他連結不在裡面開', () => {
+  for (const url of ['https://music.youtube.com/', 'https://www.youtube.com/watch?v=x', 'https://accounts.google.com/v3/signin', 'https://accounts.google.com.tw/x', 'https://accounts.google.co.jp/x', 'https://accounts.youtube.com/accounts/SetSID', 'https://consent.youtube.com/m']) assert.ok(isInside(url), url);
+  for (const url of ['http://www.youtube.com/', 'https://www.youtube.com.evil.test/', 'https://accounts.google.com.evil.test/', 'https://accounts.google.evil/', 'https://evil.test/?https://www.youtube.com', 'https://www.youtube.com@evil.test/', 'https://mail.google.com/', 'file:///c:/x', 'javascript:1', '']) assert.ok(!isInside(url), url);
+});
+
+test('程式內的網站：網頁回報的播放狀態一律轉成預期的型別', () => {
+  assert.equal(readMedia(null), null);
+  assert.equal(readMedia('x'), null);
+  assert.deepEqual(readMedia({ title: 'A', artist: 'B', album: '', art: 'https://i.ytimg.com/a.jpg', status: 'Playing', seconds: 3, duration: 9 }), { title: 'A', artist: 'B', album: '', art: 'https://i.ytimg.com/a.jpg', status: 'Playing', seconds: 3, duration: 9 });
+  assert.deepEqual(readMedia({ title: { a: 1 }, art: 'file:///c:/x', status: '<b>', seconds: -1, duration: Infinity }), { title: '[object Object]', artist: '', album: '', art: '', status: 'Paused', seconds: 0, duration: 0 });
+  assert.equal(readMedia({ title: 'x'.repeat(999) }).title.length, 300);
 });

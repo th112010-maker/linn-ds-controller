@@ -2,12 +2,14 @@
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
-const { app, BrowserWindow, ipcMain, Menu, nativeTheme, Notification, powerSaveBlocker, screen, session, shell, Tray } = require('electron');
+const electron = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, nativeTheme, Notification, powerSaveBlocker, screen, session, shell, Tray } = electron;
 const { Controller } = require('../core/controller');
 const { PlayerPage } = require('../core/playerpage');
 const { Scheduler } = require('../core/scheduler');
 const { Settings } = require('../core/settings');
 const youtube = require('../core/youtube');
+const { Sites } = require('./site');
 const { setLanguage, getLanguage, resolveLanguage, strings, t, fail } = require('../core/i18n');
 
 const PAGE = path.join(__dirname, '../renderer/index.html');
@@ -60,6 +62,7 @@ function createWindow() {
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   win.webContents.on('context-menu', (_e, params) => showEditMenu(params));
+  sites.attach(win);
   win.loadFile(PAGE);
 }
 
@@ -78,8 +81,10 @@ function showEditMenu({ isEditable, editFlags, menuSourceType, x, y }) {
 // ---- YouTube 播放器與電腦的聲音 --------------------------------------------
 
 let playerPage;
+const sites = new Sites({ electron, send, onMenu: (params) => showEditMenu(params) });
+let captureFrom = 'pc'; // 要擷取的聲音：pc 整台電腦；music、video 只有那個網站
 /** 介面關閉或重新載入時，影片與傳送都一起結束。 */
-const endPlayback = () => { playerPage?.send({ cmd: 'quit' }); return controller.caster.stop(); };
+const endPlayback = () => { sites.destroy(); playerPage?.send({ cmd: 'quit' }); return controller.caster.stop(); };
 
 // 這些瀏覽器能用 --app 開成沒有分頁列的小視窗；其他的就開一般分頁。
 const APP_WINDOW = /^(msedge|chrome|brave|vivaldi)\.exe$/i;
@@ -105,9 +110,11 @@ async function openPlayer(url) {
 function setUpMedia() {
   const { defaultSession } = session;
   // 只有控制器自己的頁面能擷取聲音；影像用自己的視窗充數，介面拿到後立刻關掉，不會碰到螢幕內容。
+  // 擷取網站時只有它的聲音，通知音等不會混進來，電腦喇叭也不必靜音。
   defaultSession.setDisplayMediaRequestHandler((request, done) => {
     if (request.frame?.url.split(/[?#]/)[0] !== PAGE_URL) { done({}); return; }
-    done({ video: request.frame, audio: 'loopbackWithMute' });
+    const audio = captureFrom === 'pc' ? 'loopbackWithMute' : sites.frame(captureFrom);
+    done(audio ? { video: request.frame, audio } : {}); // 網站已經關掉就不擷取，也不改抓整台電腦
   });
   defaultSession.setPermissionRequestHandler((_contents, permission, done, details) => {
     done(['display-capture', 'media'].includes(permission) && details.requestingUrl?.split(/[?#]/)[0] === PAGE_URL);
@@ -187,6 +194,10 @@ const handlers = {
     }
   },
   castStop: () => controller.caster.stop(),
+  captureFrom: (name) => { captureFrom = ['music', 'video'].includes(name) ? name : 'pc'; },
+  siteShow: (name, rect) => sites.show(name, rect),
+  siteAct: (name, action, value) => sites.act(name, action, value),
+  siteClear: () => sites.clear(),
   saveAlbums: (list) => { settings.update({ albums: list }); return settings.get('albums'); },
   youtubeParse: (text) => youtube.parseMany(text),
   youtubeInfo: (target) => youtube.lookup(target),

@@ -26,6 +26,7 @@ const DEFAULTS = {
   positions: {}, // { 播放器 udn: { uri, seconds } } 佇列最後播放的位置，供排程接續
   keepAwake: true,
   castTo: 'linn', // YouTube 的聲音：linn 送到播放器、pc 留在電腦
+  youtubeView: 'music', // YouTube 頁顯示的內容：music 音樂網站、video 影片網站、albums 自己的合輯
   albums: [], // YouTube 合輯 [{ id, name, items: [{ id, title, author }] }]
 };
 
@@ -58,6 +59,7 @@ const CHECK = {
   positions: (v) => ({ ...v }),
   keepAwake: Boolean,
   castTo: (v) => (v === 'pc' ? 'pc' : 'linn'),
+  youtubeView: (v) => (['video', 'albums'].includes(v) ? v : 'music'),
   albums: normalizeAlbums,
   known: (v) => v.filter((k) => k && typeof k.udn === 'string' && /^http:\/\//i.test(k.location)),
 };

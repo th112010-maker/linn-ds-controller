@@ -3,8 +3,9 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 const METHODS = ['state', 'lists', 'command', 'select', 'browse', 'search', 'categories', 'peek', 'enqueue', 'scan', 'cancelScan', 'addManual', 'forget', 'saveSettings', 'reload',
   'saveSchedule', 'enableSchedule', 'removeSchedule', 'runSchedule', 'saveSkipDates', 'setAutoStart',
-  'playerOpen', 'playerSend', 'castStart', 'castStop', 'saveAlbums', 'youtubeParse', 'youtubeInfo', 'youtubeVideos'];
-const EVENTS = ['devices', 'servers', 'scan', 'schedules', 'cast', 'player'];
+  'playerOpen', 'playerSend', 'castStart', 'castStop', 'saveAlbums', 'youtubeParse', 'youtubeInfo', 'youtubeVideos',
+  'siteShow', 'siteAct', 'siteClear', 'captureFrom'];
+const EVENTS = ['devices', 'servers', 'scan', 'schedules', 'cast', 'player', 'site'];
 
 const api = Object.fromEntries(METHODS.map((name) => [name, async (...args) => {
   const r = await ipcRenderer.invoke(name, ...args);
