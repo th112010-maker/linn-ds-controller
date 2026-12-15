@@ -1,6 +1,6 @@
 # LINN DS 控制器
 
-控制 LINN DS / DSM 網路播放器的 Windows 桌面程式，支援跨網段Linn播放器控制、排程播放，以及把 YouTube 的聲音送到 LINN。
+控制 LINN DS / DSM 網路播放器的 Windows 桌面程式，支援跨網段 LINN 播放器控制、排程播放，以及把 YouTube 的聲音送到 LINN。
 
 透過 LINN 的 OpenHome（UPnP）服務控制，不分系列：Klimax、Akurate、Majik、Selekt、Sneaky 等 DS 與 DSM，只要韌體是 Davaar 以後的版本即可。程式依每台播放器實際提供的服務顯示功能，不寫死型號。
 
@@ -13,7 +13,7 @@ LINN 原本有自己的控制軟體 **Linn Kazoo**，包含 Windows 版。後來
 
 Microsoft Store 目前仍列有舊的 Kazoo[^3]，但不會再有新功能或修正。也就是說，LINN 現在沒有持續維護的 Windows 控制軟體。
 
-另外台灣地區的 Microsoft Store 則是確定無法下載安裝 Linn Kazoo，這也是為什麼會有這個程式的理由之一。
+另外台灣地區的 Microsoft Store 則是確定無法下載安裝 LINN Kazoo，這也是為什麼會有這個程式的理由之一。
 
 ### LINN 為什麼停止 Kazoo
 
