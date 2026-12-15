@@ -4,7 +4,7 @@ const { Discovery } = require('./discovery');
 const { EventServer } = require('./gena');
 const { LinnDevice } = require('./device');
 const { MediaServer } = require('./mediaserver');
-const { Caster } = require('./caster');
+const { Cast } = require('./caster');
 const { fetchDescription, isRenderer, isMediaServer, isLinn } = require('./upnp');
 const { expandRanges } = require('./ranges');
 const { fail, msg } = require('./i18n');
@@ -26,7 +26,7 @@ class Controller extends EventEmitter {
     this.seen = new Map();
     this.events = new EventServer();
     this.discovery = new Discovery({ log });
-    this.caster = new Caster({ log, ...casterOptions });
+    this.caster = new Cast({ log, ...casterOptions });
     this.caster.on('change', () => this.emit('cast', this.caster.state));
     this.progress = { running: false, done: 0, total: 0, found: 0, message: '' };
     this.discovery.on('location', (url) => this.addLocation(url).catch((e) => log(`${url}: ${e.message}`)));
@@ -225,7 +225,11 @@ class Controller extends EventEmitter {
     const d = this.device(udn);
     if (!d.online) throw fail('播放器目前離線');
     const { standby } = d.snapshot();
+    // Songcast 延遲低；舊機種沒有 Songcast 音源時改當成網路電台播放。
+    const songcast = this.settings.get('castMode') === 'songcast' && d.has('Receiver') && d.sources.some((s) => s.type === 'Receiver');
     await this.caster.start(d, {
+      mode: songcast ? 'songcast' : 'radio',
+      latencyMs: this.settings.get('songcastLatency'),
       port: this.settings.get('castPort'),
       prepare: async () => {
         if (!standby) return;

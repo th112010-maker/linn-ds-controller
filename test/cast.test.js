@@ -20,11 +20,11 @@ const until = async (fn, what, ms = 8000) => {
   }
 };
 
-async function setup(t, configs = [{}], cast = {}) {
+async function setup(t, configs = [{}], cast = {}, options = { castMode: 'radio' }) {
   const ds = [];
   for (const [i, c] of configs.entries()) ds.push(await new MockDS({ id: `0${i + 1}`, ...c }).start());
   const store = new Settings();
-  store.update({ scanRanges: [], scanOnStart: false, castPort: 56000 + Math.floor(Math.random() * 4000) });
+  store.update({ scanRanges: [], scanOnStart: false, castPort: 56000 + Math.floor(Math.random() * 4000), ...options });
   const c = new Controller(store, { multicast: false, deviceOptions: { tickMs: 250, retryMs: 400, eventGraceMs: 600 }, casterOptions: { connectMs: 1500, lostMs: 400, ...cast } });
   c.wakeMs = 50;
   await c.start();
@@ -43,7 +43,7 @@ test('電腦的聲音：播放器真的收到聲音，停止後回到原本的�
   d.set({ radioId: 2, state: 'Playing' });
   const queue = d.tracks.map((x) => x.id).join();
   await c.castStart(d.udn);
-  assert.deepEqual(c.caster.state, { udn: d.udn, connected: true });
+  assert.deepEqual(c.caster.state, { mode: 'radio', udn: d.udn, connected: true });
   await until(() => d.heard?.loud === 9000 && d.heard.bytes > 40000, '收到聲音');
   assert.equal(d.heard.type, 'audio/wav');
   const h = d.heard.head;

@@ -386,7 +386,10 @@
       <div class="field"><label for="event-port">事件接收埠</label><input type="number" id="event-port" min="0" max="65535" aria-describedby="event-help"></div>
       <p id="event-help" class="help">0 代表自動。需要在防火牆開放固定連接埠時才改，重新啟動程式後生效。</p>
       <div class="field"><label for="cast-port">電腦聲音連接埠</label><input type="number" id="cast-port" min="1" max="65535" aria-describedby="cast-port-help"></div>
-      <p id="cast-port-help" class="help">播放 YouTube 時，LINN 從這個連接埠接收電腦的聲音。</p>
+      <p id="cast-port-help" class="help">播放 YouTube 時，LINN 從這個連接埠接收電腦的聲音：Songcast 用 UDP，網路電台用 TCP。</p>
+      <div class="field"><label for="cast-mode">聲音傳送方式</label><select id="cast-mode" aria-describedby="cast-mode-help"><option value="songcast">Songcast（延遲低）</option><option value="radio">網路電台（相容性高）</option></select></div>
+      <div class="field"><label for="songcast-latency">Songcast 延遲（毫秒）</label><input type="number" id="songcast-latency" min="40" max="1000" step="10" aria-describedby="cast-mode-help"></div>
+      <p id="cast-mode-help" class="help">Songcast 只讓 LINN 先緩衝很短的時間，YouTube 的影片和聲音幾乎同步；如果偶爾斷音，把延遲調高一些。網路電台方式會慢 3–5 秒，只在 Songcast 無法使用時選擇。沒有 Songcast 音源的機種會自動改用網路電台。</p>
     </details>
 
     <details class="about">

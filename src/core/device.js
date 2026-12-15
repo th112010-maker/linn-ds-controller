@@ -710,6 +710,45 @@ class LinnDevice extends EventEmitter {
     this.#nudge();
   }
 
+  // ---- 用 Songcast 播放電腦的聲音 ------------------------------------------
+
+  /** 記下目前的音源與 Songcast 來源，之後才能還原。 */
+  async receiverState() {
+    if (!this.has('Receiver') || !this.sources.some((s) => s.type === 'Receiver')) throw fail('這台播放器不支援 Songcast');
+    const sender = await this.#call('Receiver', 'Sender');
+    return { source: int((await this.#call('Product', 'SourceIndex')).Value), uri: sender.Uri || '', metadata: sender.Metadata || '' };
+  }
+
+  /** 切到 Songcast 音源並接收這台電腦。 */
+  async playSongcast(uri, metadata) {
+    const receiver = this.sources.find((s) => s.type === 'Receiver');
+    if (this.sourceIndex !== receiver.index) await this.#call('Product', 'SetSourceIndex', { Value: receiver.index });
+    await this.#call('Receiver', 'SetSender', { Uri: uri, Metadata: metadata });
+    return this.#act('Receiver', 'Play');
+  }
+
+  /** 結束並還原；播放器已經改聽別的來源、換了音源或待機時不去動它。 */
+  async endSongcast(uri, { source, uri: before, metadata }) {
+    const now = await this.#call('Receiver', 'Sender');
+    if ((now.Uri || '') !== uri) return;
+    const index = int((await this.#call('Product', 'SourceIndex')).Value);
+    const ours = this.sources[index]?.type === 'Receiver' && !bool((await this.#call('Product', 'Standby')).Value);
+    if (!ours) return;
+    if (before) {
+      // 設定非空的來源會順便切到 Songcast 音源，所以先換回原本的來源，最後才切回原本的音源。
+      await this.#call('Receiver', 'Stop');
+      await this.#call('Receiver', 'SetSender', { Uri: before, Metadata: metadata });
+      if (source !== index) await this.#call('Product', 'SetSourceIndex', { Value: source });
+      else await this.#call('Receiver', 'Play');
+    } else {
+      // 先切回原本的音源（Songcast 會自己停止並離開），再清掉這台電腦的位址；清空不會切換音源。
+      if (source !== index) await this.#call('Product', 'SetSourceIndex', { Value: source });
+      else await this.#call('Receiver', 'Stop');
+      await this.#call('Receiver', 'SetSender', { Uri: '', Metadata: '' });
+    }
+    this.#nudge();
+  }
+
   invokePin(index) { return this.#act('Pins', 'InvokeIndex', { Index: int(index) }); }
 
   /** Songcast：跟著另一台 DS 播放。 */

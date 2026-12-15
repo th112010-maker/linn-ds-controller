@@ -5,6 +5,7 @@ const crypto = require('node:crypto');
 const { EventEmitter } = require('node:events');
 const { fail, t } = require('./i18n');
 const xml = require('./xml');
+const { SongcastCaster } = require('./songcast');
 
 const RATE = 48000;
 const BITS = 24;
@@ -143,4 +144,29 @@ class Caster extends EventEmitter {
   }
 }
 
-module.exports = { Caster };
+/** 依播放器與設定選擇 Songcast 或電台串流；對外的介面和 Caster 相同。 */
+class Cast extends EventEmitter {
+  constructor(options = {}) {
+    super();
+    this.radio = new Caster(options);
+    this.songcast = new SongcastCaster(options);
+    for (const c of [this.radio, this.songcast]) c.on('change', () => this.emit('change'));
+  }
+
+  get active() { return this.songcast.session ? this.songcast : this.radio.session ? this.radio : null; }
+  get state() { const s = this.active?.state; return s ? { mode: 'radio', ...s } : null; }
+  get server() { return this.radio.server; }
+  get socket() { return this.songcast.socket; }
+
+  /** mode：songcast 或 radio。 */
+  async start(device, { mode = 'radio', ...options } = {}) {
+    const [use, other] = mode === 'songcast' ? [this.songcast, this.radio] : [this.radio, this.songcast];
+    if (other.session) await other.stop();
+    return use.start(device, options);
+  }
+
+  push(chunk) { this.active?.push(chunk); }
+  async stop() { await Promise.all([this.radio.stop(), this.songcast.stop()]); }
+}
+
+module.exports = { Caster, Cast };

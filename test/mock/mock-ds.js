@@ -2,6 +2,7 @@
 // 模擬 LINN DS/DSM:OpenHome 服務、GENA 事件與 LPEC 問候訊息。供自動測試與離線試用。
 const http = require('node:http');
 const net = require('node:net');
+const dgram = require('node:dgram');
 const crypto = require('node:crypto');
 const xml = require('../../src/core/xml');
 const { request } = require('../../src/core/http');
@@ -23,6 +24,8 @@ class MockDS {
    * @param o.image     產品照片網址
    * @param o.volume    false = 沒有音量控制的 DS
    * @param o.stream    false = 收到串流網址也連不上（例如被防火牆擋住）
+   * @param o.songcast  false = 沒有 Songcast 音源
+   * @param o.dropFrame Songcast 第一次收到這個編號的封包時當作漏收，要求補送
    * @param o.events    'accept' | 'refuse'(回 412,如同跨網段的真機)| 'silent'(接受但從不送達)
    */
   constructor(o = {}) {
@@ -35,6 +38,7 @@ class MockDS {
     this.presets = [{ id: 1, uri: 'http://radio/1', metadata: didl({ title: 'Radio Paradise', uri: 'http://radio/1' }) }, { id: 2, uri: 'http://radio/2', metadata: didl({ title: 'BBC Radio 3', uri: 'http://radio/2' }) }];
     this.pins = [{ id: 7, mode: 'tidal', type: 'playlist', uri: 'x://', title: '晨間爵士', description: 'TIDAL 播放清單', artworkUri: '', shuffle: false }];
     this.sources = [['Playlist', 'Playlist', true], ['Radio', 'Radio', true], ['Songcast', 'Receiver', true], ['Phono', 'Analog', true], ['Hidden', 'Digital', false]];
+    if (this.o.songcast === false) this.sources = this.sources.filter(([, type]) => type !== 'Receiver'); // 沒有 Songcast 音源的舊機種
     this.s = { standby: false, source: 0, state: 'Stopped', volume: 40, mute: false, repeat: false, shuffle: false, id: this.tracks[0].id, seconds: 0, radioId: 0, channel: null, trackCount: 1, senderUri: '' };
     this.server = http.createServer((q, r) => this.#http(q, r));
     this.sockets = new Set();
@@ -96,7 +100,7 @@ class MockDS {
       Transport: { TransportState: s.state, CanSkipNext: type === 'Playlist', CanSkipPrevious: type === 'Playlist', CanRepeat: true, CanShuffle: true, StreamId: s.trackCount, CanSeek: type === 'Playlist', CanPause: type === 'Playlist', Repeat: s.repeat, Shuffle: s.shuffle },
       Playlist: { TransportState: only('Playlist'), Repeat: s.repeat, Shuffle: s.shuffle, Id: s.id, IdArray: encodeIds(this.tracks.map((t) => t.id)), TracksMax: 1000 },
       Radio: { TransportState: only('Radio'), Id: s.radioId, IdArray: encodeIds([...this.presets.map((p) => p.id), 0, 0]) },
-      Receiver: { TransportState: only('Receiver'), Uri: s.senderUri, Metadata: '' },
+      Receiver: { TransportState: only('Receiver'), Uri: s.senderUri, Metadata: s.senderMetadata || '' },
       Sender: { Metadata: didl({ title: this.o.room, uri: `ohz://239.255.255.250:51972/${this.udn}` }) },
       Pins: { IdArray: JSON.stringify([...this.pins.map((p) => p.id), 0, 0]) },
     };
@@ -126,7 +130,59 @@ class MockDS {
     this.tuner = q;
   }
 
-  hangUp() { this.tuner?.destroy(); this.tuner = null; }
+  /** 真的用 Songcast 收聲音：像真機一樣每 300 毫秒送 Join，收到聲音後改成每 2.5 秒送 Listen。 */
+  #join() {
+    this.hangUp();
+    const m = /^ohu:\/\/([\d.]+):(\d+)$/.exec(this.s.senderUri || '');
+    if (!m || this.o.stream === false) return;
+    const [, host, port] = m;
+    const socket = dgram.createSocket('udp4');
+    const heard = { mode: 'songcast', frames: 0, bytes: 0, loud: 0, resent: [], halt: false, track: null, first: 0, last: -1, gaps: 0 };
+    this.heard = heard;
+    const send = (type, body = Buffer.alloc(0)) => {
+      const h = Buffer.alloc(8);
+      h.write('Ohm ', 0, 'latin1'); h[4] = 1; h[5] = type; h.writeUInt16BE(8 + body.length, 6);
+      socket.send(Buffer.concat([h, body]), Number(port), host);
+    };
+    const tuner = { socket, timer: null, leave: () => send(2) };
+    const every = (ms, type) => { clearInterval(tuner.timer); tuner.timer = setInterval(() => send(type), ms); send(type); };
+    socket.on('message', (msg) => {
+      if (msg.toString('latin1', 0, 4) !== 'Ohm ' || msg.readUInt16BE(6) !== msg.length) return;
+      if (msg[5] === 4) {
+        const u = msg.readUInt32BE(12); const d = msg.readUInt32BE(16);
+        heard.track = { uri: msg.toString('utf8', 20, 20 + u), metadata: msg.toString('utf8', 20 + u, 20 + u + d) };
+      }
+      if (msg[5] !== 3) return;
+      const a = msg.subarray(8);
+      const flags = a[1]; const samples = a.readUInt16BE(2); const frame = a.readUInt32BE(4);
+      Object.assign(heard, { latency: a.readUInt32BE(12), rate: a.readUInt32BE(36), bits: a[46], channels: a[47], lossless: Boolean(flags & 2), codec: a.toString('latin1', 50, 50 + a[49]) });
+      if (flags & 1) { heard.halt = true; return; }
+      if (flags & 8) { heard.resent.push(frame); return; }
+      if (this.o.dropFrame === frame && !heard.dropped) {
+        heard.dropped = true;
+        const b = Buffer.alloc(8); b.writeUInt32BE(1, 0); b.writeUInt32BE(frame, 4);
+        send(7, b);
+        return;
+      }
+      if (!heard.frames) { heard.first = Date.now(); every(2500, 1); }
+      if (heard.last >= 0 && frame !== heard.last + 1 && !(this.o.dropFrame === heard.last + 1)) heard.gaps++;
+      heard.last = frame;
+      heard.frames++;
+      const audio = a.subarray(50 + a[49]);
+      heard.samples = samples;
+      heard.bytes += audio.length;
+      for (let i = 0; i + 2 < audio.length; i += 3) heard.loud = Math.max(heard.loud, Math.abs(audio.readIntBE(i, 3)) >> 8);
+    });
+    socket.bind(0, this.o.host, () => every(300, 0));
+    this.songcast = tuner;
+  }
+
+  hangUp() {
+    this.tuner?.destroy(); this.tuner = null;
+    const sc = this.songcast;
+    this.songcast = null;
+    if (sc) { clearInterval(sc.timer); try { sc.leave(); } catch {} setTimeout(() => sc.socket.close(), 50); }
+  }
 
   #skip(step) {
     const i = this.tracks.findIndex((t) => t.id === this.s.id) + step;
@@ -189,7 +245,13 @@ class MockDS {
         Play: () => { this.#play({ source: 1 }); this.#listen(); },
         Stop: () => { s.state = 'Stopped'; this.hangUp(); },
       },
-      Receiver: { ...transport, Sender: () => v, SetSender: () => { s.senderUri = a.Uri; }, Play: () => this.#play({ source: 2 }) },
+      Receiver: {
+        ...transport, Sender: () => v,
+        // 和真機一樣：設定非空的來源會切到 Songcast 音源
+        SetSender: () => { s.senderUri = a.Uri; s.senderMetadata = a.Metadata; if (a.Uri && s.source !== 2) { s.source = 2; s.state = 'Stopped'; s.trackCount++; this.hangUp(); } },
+        Play: () => { this.#play({ source: 2 }); this.#join(); },
+        Stop: () => { s.state = 'Stopped'; this.hangUp(); },
+      },
       Volkano: { SoftwareVersion: () => ({ aSoftwareVersion: this.o.firmware }) },
       Update: { GetSoftwareStatus: () => ({ SoftwareStatus: JSON.stringify({ status: 'on_latest' }) }) },
       Pins: {

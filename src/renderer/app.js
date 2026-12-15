@@ -147,6 +147,8 @@ function openSettings() {
   $('linn-port').value = s.linnPort;
   $('event-port').value = s.eventPort;
   $('cast-port').value = s.castPort;
+  $('cast-mode').value = s.castMode;
+  $('songcast-latency').value = s.songcastLatency;
   $('settings-error').textContent = '';
   $('settings').showModal();
 }
@@ -156,7 +158,7 @@ $('settings-form').addEventListener('submit', async (e) => {
   try {
     state.settings = await api.saveSettings({
       scanRanges: $('ranges').value.split(/[\n,;]+/), scanOnStart: $('scan-on-start').checked, linnOnly: $('linn-only').checked, autoUpdate: $('auto-update').checked,
-      volumeCap: $('volume-cap').value, theme: $('theme').value, language: $('language').value, linnPort: $('linn-port').value, eventPort: $('event-port').value, castPort: $('cast-port').value,
+      volumeCap: $('volume-cap').value, theme: $('theme').value, language: $('language').value, linnPort: $('linn-port').value, eventPort: $('event-port').value, castPort: $('cast-port').value, castMode: $('cast-mode').value, songcastLatency: $('songcast-latency').value,
     });
   } catch (err) {
     $('settings-error').textContent = err.message;

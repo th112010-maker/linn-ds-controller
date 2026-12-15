@@ -56,6 +56,7 @@ LINN 沒有公開說明完整原因，至少我們沒有找到正式公告。可
 
 | 版本 | 主要內容 |
 | --- | --- |
+| 3.1.2 | YouTube 的聲音改用 Songcast 送到 LINN，和畫面幾乎同步（之前晚 3–5 秒） |
 | 3.1.1 | 自動更新；安裝檔附上 GPL-3.0 授權條款；不再預設要掃描的網段 |
 | 3.1.0 | YouTube Music 與 YouTube 直接放進程式，可登入自己的帳號；只把 YouTube 的聲音以 24 位元送到 LINN |
 | 3.0.1 | 輸入欄位可用滑鼠右鍵剪下、複製、貼上 |
@@ -180,7 +181,7 @@ UPnP 的自動搜尋（SSDP 多播）不會跨過路由器，所以其他網段�
 - **送到 LINN 只支援 Windows**，其他系統只能在電腦上播放。
 - **電腦要開著，程式也要開著**（視窗可以縮小）。
 - 暫停超過一分鐘會停止傳送；再按播放就重新連接。
-- 聲音可能比畫面晚幾秒，因為 LINN 會先緩衝。
+- **聲音和畫面幾乎同步**：從 3.1.2 起改用 Songcast 把聲音送到 LINN，LINN 預設只緩衝 200 毫秒，不像網路電台串流要緩衝 3–5 秒。如果偶爾斷音，可以在「設定 › 進階連線設定」把 Songcast 延遲調高。沒有 Songcast 音源的機種會自動改用網路電台方式。
 - 不能排程，也不能和 NAS 的曲目混在同一個佇列。
 - 程式不會下載影片或取出音訊檔，也不會改動網站內容或廣告。
 - 登入資料只存在這個程式，與你平常用的瀏覽器分開。要登出，按網址列右側的「⋮」選「登出並清除 YouTube 資料」。
@@ -190,13 +191,13 @@ UPnP 的自動搜尋（SSDP 多播）不會跨過路由器，所以其他網段�
 
 ### LINN 收不到聲音
 
-平常是電腦連到 LINN，播放 YouTube 時則相反，由 **LINN 連到電腦**的 TCP 55190，所以 Windows 防火牆必須允許：
+平常是電腦連到 LINN，播放 YouTube 時則相反，由 **LINN 連到電腦**的 55190 埠（Songcast 用 UDP，網路電台方式用 TCP），所以 Windows 防火牆必須允許：
 
 1. 在「開始」搜尋「允許應用程式通過 Windows 防火牆」並開啟。
 2. 按「變更設定」，找到「LINN DS Controller」。
 3. 勾選它，以及右邊目前使用的網路（私人或公用），按「確定」。
 
-LINN 與電腦在不同網段時，路由器也要允許 LINN 連到電腦的這個連接埠。連接埠可在「設定 › 進階連線設定」更改。串流網址含隨機字串，而且只接受選取的那台 LINN。
+LINN 與電腦在不同網段時，路由器也要允許 LINN 連到電腦的這個連接埠。連接埠可在「設定 › 進階連線設定」更改。程式只把聲音送給選取的那台 LINN；網路電台方式的串流網址還含有隨機字串。
 
 ## 排程播放
 
@@ -249,6 +250,7 @@ npm run mock    啟動模擬裝置，沒有真機也能試用介面
 - `src/main/` Electron 主程序
 - `src/locales/en.json` 英文字典。程式裡直接寫繁體中文並以它為索引，新增文字後要在這裡補上英文；漏了 `npm test` 會指出來
 - `src/core/updater.js` 向 GitHub 查詢新版本，下載並驗證安裝檔
+- `src/core/songcast.js` 用 Songcast（OpenHome 單點傳送）把聲音低延遲地送到 LINN
 - `src/core/caster.js` 把聲音做成 LINN 能播放的串流；`src/main/site.js` 與 `site-preload.js` 是程式裡的 YouTube 網站；`src/core/playerpage.js` 與 `src/player/` 是合輯用的瀏覽器播放視窗
 - `src/renderer/` 介面：`player.js` 播放與佇列、`library.js` 音樂瀏覽、`tree.js` 資料夾樹、`schedule.js` 排程、`youtube.js` 合輯與影片控制、`site.js` 網站的位置與導覽列、`cast.js` 擷取聲音、`update.js` 更新通知、`app.js` 導覽與設定、`i18n.js` 語言
 - `test/mock/` 模擬的 DS 與音樂伺服器

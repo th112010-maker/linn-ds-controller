@@ -2,6 +2,7 @@
 import { $, el, icon, iconButton, setIcon, setText, setLabel, clock, syncRange, confirm, fillRows, showImage, row, openMenu } from './ui.js';
 import { t } from './i18n.js';
 import { api, state, lists, current, command, statusOf } from './state.js';
+import { castingTo } from './cast.js';
 
 const dragging = new Set();
 const acts = (name) => document.querySelectorAll(`[data-act="${name}"]`);
@@ -170,7 +171,8 @@ function renderGroup(d) {
   const following = others.find((x) => x.songcast.senderUri === d.songcast.listeningTo);
   const listening = d.songcast.listeningTo;
   $('group').hidden = !d.features.receiver;
-  setText($('group-text'), following ? t('正在跟著「{0}」播放。', following.room) : listening ? t('正在接收 Songcast。')
+  const fromPc = castingTo(d) && state.cast.mode === 'songcast';
+  setText($('group-text'), following ? t('正在跟著「{0}」播放。', following.room) : fromPc ? t('正在用 Songcast 接收這台電腦的聲音。') : listening ? t('正在接收 Songcast。')
     : others.length ? t('讓「{0}」跟著另一個房間同步播放。', d.room) : t('找到其他房間的 LINN 播放器後，就可以同步播放。'));
   const signature = JSON.stringify([d.udn, others.map((x) => [x.udn, x.room]), listening]);
   if ($('group-buttons').dataset.signature === signature) return;

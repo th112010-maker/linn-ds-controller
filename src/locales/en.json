@@ -430,7 +430,7 @@
   "關閉": "Close",
   "再試一次": "Try again",
   "電腦聲音連接埠": "Computer sound port",
-  "播放 YouTube 時，LINN 從這個連接埠接收電腦的聲音。": "LINN receives the computer’s sound through this port when YouTube is playing.",
+  "播放 YouTube 時，LINN 從這個連接埠接收電腦的聲音：Songcast 用 UDP，網路電台用 TCP。": "LINN receives the computer’s sound through this port when YouTube is playing: UDP for Songcast, TCP for internet radio.",
   "合輯的更多動作": "More album actions",
   "上一部影片": "Previous video",
   "下一部影片": "Next video",
@@ -492,5 +492,13 @@
   "依 GPL-3.0 授權": "Licensed under GPL-3.0",
   "自動檢查新版本": "Check for new versions automatically",
   "每天向 GitHub 查詢一次有沒有新版本，不會傳送你的任何資料。": "The app asks GitHub once a day whether a new version is available. None of your data is sent.",
-  "檢查更新": "Check for updates"
+  "檢查更新": "Check for updates",
+  "聲音傳送方式": "How sound is sent",
+  "Songcast（延遲低）": "Songcast (low delay)",
+  "網路電台（相容性高）": "Internet radio (most compatible)",
+  "Songcast 延遲（毫秒）": "Songcast delay (ms)",
+  "Songcast 只讓 LINN 先緩衝很短的時間，YouTube 的影片和聲音幾乎同步；如果偶爾斷音，把延遲調高一些。網路電台方式會慢 3–5 秒，只在 Songcast 無法使用時選擇。沒有 Songcast 音源的機種會自動改用網路電台。": "With Songcast, LINN buffers only a short time, so YouTube video and sound stay almost in sync. If the sound drops out now and then, raise the delay a little. Internet radio lags 3–5 seconds; choose it only if Songcast doesn’t work. Players without a Songcast source use internet radio automatically.",
+  "正在用 Songcast 接收這台電腦的聲音。": "Receiving this computer’s sound over Songcast.",
+  "Songcast 延遲需介於 40 到 1000 毫秒": "The Songcast delay must be between 40 and 1000 ms",
+  "這台播放器不支援 Songcast": "This player doesn’t support Songcast"
 }

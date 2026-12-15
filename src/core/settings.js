@@ -11,7 +11,9 @@ const DEFAULTS = {
   scanOnStart: true,
   linnPort: 55178,
   eventPort: 0,
-  castPort: 55190, // 播放器從這個埠接收電腦的聲音；固定才方便設定防火牆
+  castPort: 55190, // 播放器從這個埠接收電腦的聲音（電台串流用 TCP、Songcast 用 UDP）；固定才方便設定防火牆
+  castMode: 'songcast', // 電腦的聲音怎麼送到 LINN：songcast 延遲低、radio 當成網路電台（延遲 3–5 秒，相容性高）
+  songcastLatency: 200, // Songcast 讓播放器先緩衝的毫秒數；越小越即時，但漏收的封包來不及補送時會斷音（實測 Majik DSM 跨網段：100 不穩、200 穩定）
   autoUpdate: true, // 每天向 GitHub 查詢有沒有新版本
   volumeCap: 100,
   linnOnly: true,
@@ -45,6 +47,12 @@ const CHECK = {
   linnPort: (v) => port(v, 1),
   eventPort: (v) => port(v, 0),
   castPort: (v) => port(v, 1),
+  castMode: (v) => (v === 'radio' ? 'radio' : 'songcast'),
+  songcastLatency: (v) => {
+    const n = Number(v);
+    if (!Number.isInteger(n) || n < 40 || n > 1000) throw fail('Songcast 延遲需介於 40 到 1000 毫秒');
+    return n;
+  },
   volumeCap: (v) => {
     const n = Number(v);
     if (!Number.isInteger(n) || n < 1 || n > 100) throw fail('音量上限需介於 1 到 100');

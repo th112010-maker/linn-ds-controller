@@ -56,6 +56,7 @@ Download the Windows installer (64-bit) from this project's **Releases** page. M
 
 | Version | Highlights |
 | --- | --- |
+| 3.1.2 | YouTube sound is sent to LINN over Songcast, so it stays almost in sync with the picture (previously 3–5 s behind) |
 | 3.1.1 | Automatic updates; the installer includes the GPL-3.0 license; no default subnet to scan |
 | 3.1.0 | YouTube Music and YouTube built into the app, with sign-in to your own account; only YouTube's sound is sent to LINN, in 24-bit |
 | 3.0.1 | Cut, copy and paste with the right mouse button in text fields |
@@ -180,7 +181,7 @@ Before you start:
 - **Sending sound to LINN is only available on Windows.** On other systems, YouTube can only play on the computer.
 - **The computer and the app must stay on** (the window can be minimized).
 - After more than a minute of pause, sending stops; press play to reconnect.
-- The sound may lag the picture by a few seconds because LINN buffers it first.
+- **Sound and picture stay almost in sync.** From 3.1.2 the sound goes to LINN over Songcast, and LINN buffers only 200 ms by default, instead of the 3–5 seconds it buffers for an internet radio stream. If the sound drops out now and then, raise the Songcast delay under Settings › Advanced connection settings. Players without a Songcast source automatically use the internet radio method.
 - YouTube cannot be scheduled or mixed into the same queue as tracks from your NAS.
 - The app does not download videos or extract audio files, and it does not change the website's content or ads.
 - Your sign-in is stored only in this app, separately from your usual browser. To sign out, click "⋮" to the right of the address bar and choose "Sign out and clear YouTube data…".
@@ -190,13 +191,13 @@ Before you start:
 
 ### LINN receives no sound
 
-Normally the computer connects to LINN. When playing YouTube it is the other way round: **LINN connects to the computer** on TCP 55190, so Windows Firewall must allow it:
+Normally the computer connects to LINN. When playing YouTube it is the other way round: **LINN connects to the computer** on port 55190 (UDP for Songcast, TCP for the internet radio method), so Windows Firewall must allow it:
 
 1. Search Start for "Allow an app through Windows Firewall" and open it.
 2. Click "Change settings" and find "LINN DS Controller".
 3. Tick it, and the network you are using on the right (Private or Public), then click "OK".
 
-If LINN and the computer are on different subnets, the router must also allow LINN to reach this port on the computer. You can change the port under Settings › Advanced connection settings. The stream address contains a random string and only accepts the selected LINN.
+If LINN and the computer are on different subnets, the router must also allow LINN to reach this port on the computer. You can change the port under Settings › Advanced connection settings. The app only sends sound to the selected LINN; for the internet radio method the stream address also contains a random string.
 
 ## Scheduled playback
 
@@ -249,6 +250,7 @@ The environment variable `LINN_DS_BROWSER` selects the browser used by "My album
 - `src/main/` The Electron main process
 - `src/locales/en.json` The English dictionary. The code uses Traditional Chinese text directly as the key, so add the English text here whenever you add new text; `npm test` reports anything missing
 - `src/core/updater.js` checks GitHub for new versions and downloads and verifies the installer
+- `src/core/songcast.js` sends the sound to LINN over Songcast (OpenHome unicast) with low delay
 - `src/core/caster.js` turns the sound into a stream LINN can play; `src/main/site.js` and `site-preload.js` are the YouTube website inside the app; `src/core/playerpage.js` and `src/player/` are the browser player window used by albums
 - `src/renderer/` The interface: `player.js` playback and queue, `library.js` music browsing, `tree.js` folder tree, `schedule.js` schedules, `youtube.js` albums and video controls, `site.js` the website's placement and toolbar, `cast.js` sound capture, `update.js` update notices, `app.js` navigation and settings, `i18n.js` languages
 - `test/mock/` Simulated DS players and music servers

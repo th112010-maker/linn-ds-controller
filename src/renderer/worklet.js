@@ -1,5 +1,5 @@
-// 在音訊執行緒把聲音轉成 24 位元 PCM，每 20 毫秒交出一段。
-const BYTES = 48000 * 0.02 * 2 * 3;
+// 在音訊執行緒把聲音轉成 24 位元 PCM，每 256 個取樣（約 5 毫秒）交出一段；段落越短，送到 LINN 的延遲越低。
+const BYTES = 256 * 2 * 3;
 class Tap extends AudioWorkletProcessor {
   constructor() { super(); this.reset(); }
   reset() { this.out = new Uint8Array(BYTES); this.at = 0; }
