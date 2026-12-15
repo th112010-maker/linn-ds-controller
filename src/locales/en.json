@@ -460,5 +460,9 @@
   "結束（排程會停止執行）": "Quit (schedules will stop)",
   "排程「{0}」": "Schedule “{0}”",
   "排程仍在背景執行": "Schedules are still running",
-  "要完全結束程式，請在系統匣的圖示按右鍵選「結束」。": "To quit completely, right-click the tray icon and choose Quit."
+  "要完全結束程式，請在系統匣的圖示按右鍵選「結束」。": "To quit completely, right-click the tray icon and choose Quit.",
+  "關於": "About",
+  "作者": "Author",
+  "「LINN」、「DS」與「DSM」是 Linn Products Limited 的商標。這個程式是透過 OpenHome（UPnP）協定獨立開發的第三方控制程式，與 Linn Products Limited 沒有關係，也未經其認可或支援。": "\"LINN\", \"DS\" and \"DSM\" are trademarks of Linn Products Limited. This app is an independent third-party controller built on the OpenHome (UPnP) protocol. It is not affiliated with, endorsed by or supported by Linn Products Limited.",
+  "YouTube 與 YouTube Music 是 Google LLC 的商標。程式裡顯示的是 YouTube 官方網站，使用時適用 YouTube 的服務條款。": "YouTube and YouTube Music are trademarks of Google LLC. The YouTube pages in this app are YouTube's own website, and YouTube's Terms of Service apply."
 }

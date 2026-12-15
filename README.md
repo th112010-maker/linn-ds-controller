@@ -201,6 +201,14 @@ LINN 與電腦在不同網段時，路由器也要允許 LINN 連到電腦的這
 | Ctrl / ⌘ + ← → | 上一首、下一首 |
 | Ctrl / ⌘ + ↑ ↓ | 音量加減 |
 
+## 商標與作者
+
+「LINN」、「DS」與「DSM」是 Linn Products Limited 的商標。這個程式是透過 OpenHome（UPnP）協定獨立開發的第三方控制程式，與 Linn Products Limited 沒有關係，也未經其認可或支援。
+
+YouTube 與 YouTube Music 是 Google LLC 的商標。程式裡顯示的是 YouTube 官方網站，使用時適用 YouTube 的服務條款。
+
+作者：th112010-maker。Copyright © 2026 th112010-maker。
+
 ## 開發
 
 ```

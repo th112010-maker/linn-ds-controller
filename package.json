@@ -6,7 +6,7 @@
   "main": "src/main/main.js",
   "private": true,
   "license": "UNLICENSED",
-  "author": "LINN DS Controller",
+  "author": "th112010-maker",
   "scripts": {
     "start": "electron .",
     "test": "node --test test/*.test.js",
@@ -23,6 +23,7 @@
   "build": {
     "appId": "local.linn-ds-controller",
     "productName": "LINN DS Controller",
+    "copyright": "Copyright © 2026 th112010-maker",
     "files": ["src/**/*", "package.json"],
     "directories": { "output": "dist" },
     "artifactName": "LINN-DS-Controller-${version}-${os}-${arch}.${ext}",
@@ -37,6 +38,6 @@
         "NSLocalNetworkUsageDescription": "用來尋找並控制你家中的 LINN 播放器與音樂伺服器。"
       }
     },
-    "linux": { "target": ["AppImage", "deb"], "category": "AudioVideo", "maintainer": "LINN DS Controller" }
+    "linux": { "target": ["AppImage", "deb"], "category": "AudioVideo", "maintainer": "th112010-maker" }
   }
 }

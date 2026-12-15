@@ -457,6 +457,8 @@ textarea { resize: vertical; width: 100%; font-variant-numeric: tabular-nums; }
 .field { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; }
 .field input { width: 110px; }
 summary { cursor: pointer; }
+.about-name { font-weight: 600; margin-bottom: 2px; }
+.about .help + .help { margin-top: 8px; }
 .known li { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); padding: 6px 0; }
 .known span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 
