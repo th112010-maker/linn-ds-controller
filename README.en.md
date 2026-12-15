@@ -6,6 +6,10 @@ A Windows desktop app for controlling LINN DS / DSM network music players. It ca
 
 It works through LINN's OpenHome (UPnP) services, across all ranges: Klimax, Akurate, Majik, Selekt, Sneaky and other DS and DSM players, as long as the firmware is Davaar or later. The app shows the features each player actually offers instead of relying on a list of models.
 
+![Now Playing: cover art, playback controls, player details and the queue](docs/screenshots/en/now-playing.png)
+
+The screenshots use simulated players and music servers.
+
 ## Why this app exists
 
 LINN used to have its own control app, **Linn Kazoo**, including a Windows version. That has changed:
@@ -84,6 +88,8 @@ The app has these pages:
 | Schedules | Automatic start and stop |
 | System | Lists of players and music servers, scanning, and adding devices manually |
 
+![Music Library: browsing the music on a NAS by album](docs/screenshots/en/library.png)
+
 Choose the player at the top right. "On click" at the bottom decides whether clicking a track plays it now, plays it next or adds it to the queue. The default appearance is dark; you can change it to light or to match the system in Settings.
 
 The interface is available in Traditional Chinese and English. Click "English" or "繁體中文" at the bottom left to switch at once, without restarting and without interrupting playback. By default the app follows the operating system's language; you can choose one under Settings › Language. Only the hint text in date fields changes after the next start. Content from players and music servers, such as track and room names, is not translated.
@@ -147,10 +153,18 @@ The YouTube page has three tabs at the top:
 | YouTube | The official YouTube website |
 | My albums | Albums you build by pasting video or playlist links. They are stored on this computer and play in a small browser window |
 
+![YouTube Music inside the app](docs/screenshots/en/youtube-music.png)
+
 1. The first time, click "Sign in" at the top right of the website and sign in with your Google account. You only need to sign in once, and Premium members get no ads.
 2. Choose songs, playlists or videos on the website as usual. When playback starts, the app connects the selected LINN first and then plays the sound.
 3. The play button, previous and next, seek and LINN volume at the bottom all control the website, and the music keeps playing when you switch to other pages.
 4. Click ✕ on the video card on the right to stop. LINN returns to its original source, and its queue is unchanged.
+
+![A YouTube video playing inside the app, with the sound sent to the LINN in the living room; the video card is at the top right](docs/screenshots/en/youtube-linn.png)
+
+While YouTube plays, the Now Playing page shows it too and the same buttons control it:
+
+![The Now Playing page showing a YouTube video](docs/screenshots/en/youtube-now-playing.png)
 
 The bar above the website has back, forward, reload, home and the current address. When signing in, check that the address is `https://accounts.google.com`. Press Enter or F6 to use the website with the keyboard, and press F6 again to return to the controller.
 
@@ -184,6 +198,10 @@ If LINN and the computer are on different subnets, the router must also allow LI
 ## Scheduled playback
 
 Add schedules on the Schedules page, for example radio at 09:00 and standby at 18:00, Monday to Friday. Each schedule sets the player, the days, the start and end times (which may cross midnight), what to play, the volume at the start, and whether to stop or go into standby at the end.
+
+![Schedules: radio on weekday mornings, the queue resumed on weekday evenings, and a disabled weekend schedule](docs/screenshots/en/schedules.png)
+
+![Editing a schedule: name, player, days, times, what to play and volume](docs/screenshots/en/schedule-edit.png)
 
 - Schedules are run by this app, so **the computer must be on and signed in at the scheduled time**. While a schedule is enabled, closing the window keeps the app in the system tray; to quit completely, right-click the icon and choose Quit.
 - On the same page you can turn on "Start at sign-in and stay in the system tray" (installed versions on Windows and macOS) and keep the computer from sleeping automatically. Sleeping manually, shutting down or closing a laptop lid are not prevented.
