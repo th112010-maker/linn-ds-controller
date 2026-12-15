@@ -52,8 +52,11 @@ The sources above were checked in December 2026.
 
 Download the Windows installer (64-bit) from this project's **Releases** page. Most people should choose the latest version. A new version installs over the old one and keeps your settings and schedules.
 
+**Updates:** from 3.1.1, the app checks GitHub for a new version 15 seconds after it starts and then once a day. When one is available, a notice offers to update: the app downloads the installer, checks that its SHA-256 matches the one GitHub reports, and after you choose "Install and restart" it closes, installs the new version and opens again. Settings, schedules and albums are kept. The check sends none of your data; you can turn it off, or check by hand, under Settings › About. Automatic installation is available on Windows; on other systems the notice links to the download page. Versions before 3.1.1 have to be updated by hand once.
+
 | Version | Highlights |
 | --- | --- |
+| 3.1.1 | Automatic updates; the installer includes the GPL-3.0 license; no default subnet to scan |
 | 3.1.0 | YouTube Music and YouTube built into the app, with sign-in to your own account; only YouTube's sound is sent to LINN, in 24-bit |
 | 3.0.1 | Cut, copy and paste with the right mouse button in text fields |
 | 3.0.0 | New YouTube page: build your own albums and send the sound to LINN |
@@ -245,8 +248,9 @@ The environment variable `LINN_DS_BROWSER` selects the browser used by "My album
 - `src/core/` Discovery, UPnP communication and player control, in plain Node.js with no runtime dependencies
 - `src/main/` The Electron main process
 - `src/locales/en.json` The English dictionary. The code uses Traditional Chinese text directly as the key, so add the English text here whenever you add new text; `npm test` reports anything missing
+- `src/core/updater.js` checks GitHub for new versions and downloads and verifies the installer
 - `src/core/caster.js` turns the sound into a stream LINN can play; `src/main/site.js` and `site-preload.js` are the YouTube website inside the app; `src/core/playerpage.js` and `src/player/` are the browser player window used by albums
-- `src/renderer/` The interface: `player.js` playback and queue, `library.js` music browsing, `tree.js` folder tree, `schedule.js` schedules, `youtube.js` albums and video controls, `site.js` the website's placement and toolbar, `cast.js` sound capture, `app.js` navigation and settings, `i18n.js` languages
+- `src/renderer/` The interface: `player.js` playback and queue, `library.js` music browsing, `tree.js` folder tree, `schedule.js` schedules, `youtube.js` albums and video controls, `site.js` the website's placement and toolbar, `cast.js` sound capture, `update.js` update notices, `app.js` navigation and settings, `i18n.js` languages
 - `test/mock/` Simulated DS players and music servers
 
 The service definitions are based on [openhome/ohPipeline](https://github.com/openhome/ohPipeline) and the [LINN developer documentation](https://docs.linn.co.uk/wiki/index.php/Developer:LPEC). This app is not affiliated with Linn Products Ltd.

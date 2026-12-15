@@ -465,7 +465,11 @@ summary { cursor: pointer; }
 #toasts { inset: auto 20px 88px auto; margin: 0; padding: 0; border: 0; background: none; width: min(380px, calc(100vw - 40px)); color: var(--text); overflow: visible; }
 #toasts:popover-open { display: grid; gap: 8px; }
 .toast { display: flex; align-items: flex-start; gap: 8px; background: var(--raised); border: 1px solid var(--edge); border-radius: var(--radius); padding: 8px 8px 8px 14px; box-shadow: 0 8px 26px rgb(0 0 0 / 0.4); }
-.toast p { flex: 1; padding: 7px 0; overflow-wrap: anywhere; }
+.toast-body { flex: 1; min-width: 0; }
+.toast p { padding: 7px 0; overflow-wrap: anywhere; }
+.toast-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 0 6px; }
+.update-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 14px; }
+.update-row .help { flex: 1 1 100%; }
 .toast.bad p { color: var(--danger); }
 
 /* ---- 較小的視窗 ---- */

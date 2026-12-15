@@ -10,6 +10,7 @@ const { Scheduler } = require('../core/scheduler');
 const { Settings } = require('../core/settings');
 const youtube = require('../core/youtube');
 const { Sites } = require('./site');
+const { Updater } = require('../core/updater');
 const { setLanguage, getLanguage, resolveLanguage, strings, t, fail } = require('../core/i18n');
 
 const PAGE = path.join(__dirname, '../renderer/index.html');
@@ -76,6 +77,31 @@ function showEditMenu({ isEditable, editFlags, menuSourceType, x, y }) {
     { type: 'separator' },
     { role: 'selectAll', label: t('全選'), enabled: editFlags.canSelectAll },
   ]).popup({ window: win, ...(menuSourceType === 'keyboard' ? { x, y } : {}) });
+}
+
+// ---- 更新 ------------------------------------------------------------------
+
+let updater;
+const DAY = 24 * 60 * 60 * 1000;
+/** 開發版沒有安裝檔可換，只能到 GitHub 下載。 */
+const updateState = () => ({ ...updater.state, canInstall: app.isPackaged && Boolean(updater.state.installable) });
+
+function setUpUpdates() {
+  updater = new Updater({ version: app.getVersion(), dir: path.join(app.getPath('temp'), 'linn-ds-controller-update') });
+  updater.on('change', () => send('update', updateState()));
+  // 啟動後稍等一下再查，不和尋找播放器搶時間；之後每天一次（有排程時程式會一直開著）。
+  const auto = () => { if (app.isPackaged && settings.get('autoUpdate')) updater.check(); };
+  setTimeout(auto, 15000);
+  setInterval(auto, DAY);
+}
+
+/** 程式結束後才執行安裝檔：安靜安裝到原本的位置，完成後再開啟程式。設定與排程存在使用者資料夾，不受影響。 */
+function installUpdate() {
+  if (!app.isPackaged) throw fail('開發版不能自動更新');
+  if (updater.state.status !== 'ready' || !updater.file) throw fail('新版本還沒下載完成');
+  const file = updater.file;
+  app.once('quit', () => spawn(file, ['/S', '--updated', '--force-run'], { detached: true, stdio: 'ignore' }).unref());
+  app.quit();
 }
 
 // ---- YouTube 播放器與電腦的聲音 --------------------------------------------
@@ -173,7 +199,7 @@ const handlers = {
   state: () => ({
     devices: controller.deviceList(), servers: controller.serverList(), scan: controller.scanState,
     settings: settings.public(), schedules: scheduleState(), version: app.getVersion(), language: getLanguage(),
-    albums: settings.get('albums'), cast: controller.caster.state, castSupported: process.platform === 'win32',
+    albums: settings.get('albums'), cast: controller.caster.state, castSupported: process.platform === 'win32', update: updateState(),
   }),
   lists: (udn) => controller.device(udn).lists(),
   command: async (udn, name, args) => { const r = await controller.command(udn, name, args); return r ?? null; },
@@ -194,6 +220,10 @@ const handlers = {
     }
   },
   castStop: () => controller.caster.stop(),
+  updateCheck: () => updater.check().then(updateState),
+  updateDownload: () => updater.download().then(updateState),
+  updateInstall: () => installUpdate(),
+  updateOpen: () => { const page = updater.state.page; if (page) shell.openExternal(page); },
   captureFrom: (name) => { captureFrom = ['music', 'video'].includes(name) ? name : 'pc'; },
   siteShow: (name, rect) => sites.show(name, rect),
   siteAct: (name, action, value) => sites.act(name, action, value),
@@ -283,6 +313,7 @@ if (!app.requestSingleInstanceLock()) {
     playerPage = new PlayerPage({ open: openPlayer, log: (m) => { if (!app.isPackaged) console.log(m); } });
     playerPage.on('message', (m) => send('player', m));
     setUpMedia();
+    setUpUpdates();
     registerIpc();
     buildMenu();
     syncBackground();

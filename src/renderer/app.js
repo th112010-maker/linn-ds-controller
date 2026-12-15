@@ -7,6 +7,7 @@ import { renderServers, playerChanged, localListChanged, markRadio, onShowView }
 import { renderSchedules } from './schedule.js';
 import { castChanged } from './cast.js';
 import { checkCast, renderYouTube } from './youtube.js';
+import { renderUpdate } from './update.js';
 
 // ---- 導覽 -----------------------------------------------------------------
 
@@ -138,6 +139,8 @@ function openSettings() {
   $('ranges').value = s.scanRanges.join('\n');
   $('scan-on-start').checked = s.scanOnStart;
   $('linn-only').checked = s.linnOnly;
+  $('auto-update').checked = s.autoUpdate;
+  renderUpdate();
   $('volume-cap').value = s.volumeCap;
   $('theme').value = s.theme;
   $('language').value = s.language;
@@ -152,7 +155,7 @@ $('settings-form').addEventListener('submit', async (e) => {
   const before = state.settings.scanRanges.join();
   try {
     state.settings = await api.saveSettings({
-      scanRanges: $('ranges').value.split(/[\n,;]+/), scanOnStart: $('scan-on-start').checked, linnOnly: $('linn-only').checked,
+      scanRanges: $('ranges').value.split(/[\n,;]+/), scanOnStart: $('scan-on-start').checked, linnOnly: $('linn-only').checked, autoUpdate: $('auto-update').checked,
       volumeCap: $('volume-cap').value, theme: $('theme').value, language: $('language').value, linnPort: $('linn-port').value, eventPort: $('event-port').value, castPort: $('cast-port').value,
     });
   } catch (err) {

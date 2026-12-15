@@ -12,6 +12,7 @@ const DEFAULTS = {
   linnPort: 55178,
   eventPort: 0,
   castPort: 55190, // 播放器從這個埠接收電腦的聲音；固定才方便設定防火牆
+  autoUpdate: true, // 每天向 GitHub 查詢有沒有新版本
   volumeCap: 100,
   linnOnly: true,
   theme: 'dark',
@@ -39,6 +40,7 @@ const port = (v, min) => {
 const CHECK = {
   scanRanges: (v) => { const list = v.map((x) => String(x).trim()).filter(Boolean); expandRanges(list); return list; },
   scanOnStart: Boolean,
+  autoUpdate: Boolean,
   linnOnly: Boolean,
   linnPort: (v) => port(v, 1),
   eventPort: (v) => port(v, 0),

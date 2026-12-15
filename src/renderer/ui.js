@@ -47,7 +47,8 @@ export function syncRange(input, value, max) {
   input.style.setProperty('--control-value', input.value);
 }
 
-export function toast(text, bad = false) {
+/** actions：通知上的按鈕 [{ label, onclick }]。有按鈕的通知不會自己消失。 */
+export function toast(text, bad = false, actions = []) {
   const box = $('toasts');
   const close = () => {
     const hadFocus = item.contains(document.activeElement);
@@ -55,13 +56,14 @@ export function toast(text, bad = false) {
     if (!box.children.length) box.hidePopover();
     if (hadFocus) (box.querySelector('button') || $('open-settings')).focus();
   };
-  const item = el('div', { class: bad ? 'toast bad' : 'toast' }, el('p', {}, text), iconButton('close', t('關閉通知'), close));
+  const buttons = actions.map((a) => el('button', { type: 'button', onclick: () => { close(); a.onclick(); } }, a.label));
+  const item = el('div', { class: bad ? 'toast bad' : 'toast' }, el('div', { class: 'toast-body' }, el('p', {}, text), buttons.length ? el('div', { class: 'toast-actions' }, ...buttons) : ''), iconButton('close', t('關閉通知'), close));
   while (box.children.length >= 3) box.firstChild.remove();
   box.append(item);
   if (!box.matches(':popover-open')) box.showPopover();
   if (document.ariaNotify) document.ariaNotify(text); else item.setAttribute('role', 'status');
   const expire = () => { if (item.matches(':hover, :focus-within')) setTimeout(expire, 2000); else if (item.isConnected) close(); };
-  setTimeout(expire, bad ? 9000 : 5000);
+  if (!actions.length) setTimeout(expire, bad ? 9000 : 5000);
 }
 
 export async function run(promise) {

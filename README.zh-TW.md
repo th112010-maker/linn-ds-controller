@@ -52,8 +52,11 @@ LINN 沒有公開說明完整原因，至少我們沒有找到正式公告。可
 
 到本專案的 **Releases** 頁下載 Windows 安裝檔（64 位元），一般使用者選最新版即可。新版可以直接安裝在舊版上，設定和排程會保留。
 
+**更新**：從 3.1.1 起，程式啟動 15 秒後會向 GitHub 查詢有沒有新版本，之後每天一次。有新版時會跳出通知，按「立即更新」後程式會下載安裝檔，並確認它的 SHA-256 和 GitHub 上公布的相同；下載完成後按「安裝並重新啟動」，程式會關閉、安裝新版，再自動開啟。設定、排程與合輯都會保留。查詢時不會傳送你的任何資料，可以在「設定 › 關於」關閉，或手動檢查。自動安裝只支援 Windows，其他系統的通知會連到下載頁。3.1.1 以前的版本要先手動更新一次。
+
 | 版本 | 主要內容 |
 | --- | --- |
+| 3.1.1 | 自動更新；安裝檔附上 GPL-3.0 授權條款；不再預設要掃描的網段 |
 | 3.1.0 | YouTube Music 與 YouTube 直接放進程式，可登入自己的帳號；只把 YouTube 的聲音以 24 位元送到 LINN |
 | 3.0.1 | 輸入欄位可用滑鼠右鍵剪下、複製、貼上 |
 | 3.0.0 | 新增 YouTube 頁：建立自己的合輯，聲音送到 LINN |
@@ -245,8 +248,9 @@ npm run mock    啟動模擬裝置，沒有真機也能試用介面
 - `src/core/` 搜尋、UPnP 通訊與播放器控制，純 Node.js，沒有執行期相依套件
 - `src/main/` Electron 主程序
 - `src/locales/en.json` 英文字典。程式裡直接寫繁體中文並以它為索引，新增文字後要在這裡補上英文；漏了 `npm test` 會指出來
+- `src/core/updater.js` 向 GitHub 查詢新版本，下載並驗證安裝檔
 - `src/core/caster.js` 把聲音做成 LINN 能播放的串流；`src/main/site.js` 與 `site-preload.js` 是程式裡的 YouTube 網站；`src/core/playerpage.js` 與 `src/player/` 是合輯用的瀏覽器播放視窗
-- `src/renderer/` 介面：`player.js` 播放與佇列、`library.js` 音樂瀏覽、`tree.js` 資料夾樹、`schedule.js` 排程、`youtube.js` 合輯與影片控制、`site.js` 網站的位置與導覽列、`cast.js` 擷取聲音、`app.js` 導覽與設定、`i18n.js` 語言
+- `src/renderer/` 介面：`player.js` 播放與佇列、`library.js` 音樂瀏覽、`tree.js` 資料夾樹、`schedule.js` 排程、`youtube.js` 合輯與影片控制、`site.js` 網站的位置與導覽列、`cast.js` 擷取聲音、`update.js` 更新通知、`app.js` 導覽與設定、`i18n.js` 語言
 - `test/mock/` 模擬的 DS 與音樂伺服器
 
 服務定義依據 [openhome/ohPipeline](https://github.com/openhome/ohPipeline) 與 [LINN 開發者文件](https://docs.linn.co.uk/wiki/index.php/Developer:LPEC)。本程式與 Linn Products Ltd 無關。
