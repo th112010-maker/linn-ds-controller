@@ -1,6 +1,6 @@
 # LINN DS 控制器
 
-控制 LINN DS / DSM 網路播放器的 Windows 桌面程式，支援跨網段、排程播放，以及把 YouTube 的聲音送到 LINN。
+控制 LINN DS / DSM 網路播放器的 Windows 桌面程式，支援跨網段Linn播放器控制、排程播放，以及把 YouTube 的聲音送到 LINN。
 
 透過 LINN 的 OpenHome（UPnP）服務控制，不分系列：Klimax、Akurate、Majik、Selekt、Sneaky 等 DS 與 DSM，只要韌體是 Davaar 以後的版本即可。程式依每台播放器實際提供的服務顯示功能，不寫死型號。
 
