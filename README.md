@@ -52,6 +52,8 @@ The sources above were checked in December 2026.
 
 Download the Windows installer (64-bit) from this project's **Releases** page. Most people should choose the latest version. A new version installs over the old one and keeps your settings and schedules.
 
+**Download and open the installer on a Windows computer.** Phones, tablets and the file previews in chat apps (such as LINE, WeChat or Messenger) can't open it; they show a message like "This file type isn't supported". If someone sent you the installer in a chat, save it to your computer first, then double-click it in File Explorer. The first time, Windows SmartScreen may warn that the installer isn't signed: choose "More info", then "Run anyway".
+
 **Updates:** from 3.1.1, the app checks GitHub for a new version 15 seconds after it starts and then once a day. When one is available, a notice offers to update: the app downloads the installer, checks that its SHA-256 matches the one GitHub reports, and after you choose "Install and restart" it closes, installs the new version and opens again. Settings, schedules and albums are kept. The check sends none of your data; you can turn it off, or check by hand, under Settings › About. Automatic installation is available on Windows; on other systems the notice links to the download page. Versions before 3.1.1 have to be updated by hand once.
 
 | Version | Highlights |
