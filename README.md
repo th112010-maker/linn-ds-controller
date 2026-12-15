@@ -13,6 +13,8 @@ LINN 原本有自己的控制軟體 **Linn Kazoo**，包含 Windows 版。後來
 
 Microsoft Store 目前仍列有舊的 Kazoo[^3]，但不會再有新功能或修正。也就是說，LINN 現在沒有持續維護的 Windows 控制軟體。
 
+另外台灣地區的 Microsoft Store 則是確定無法下載安裝 Linn Kazoo，這也是為什麼會有這個程式的理由之一。
+
 ### LINN 為什麼停止 Kazoo
 
 LINN 沒有公開說明完整原因，至少我們沒有找到正式公告。可以查到的相關事實有：
