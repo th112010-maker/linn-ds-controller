@@ -60,6 +60,7 @@ Download the Windows installer (64-bit) from this project's **Releases** page. M
 
 | Version | Highlights |
 | --- | --- |
+| 3.2.0 | Two finishes inspired by black and silver hi-fi players: Black (brushed metal) and Silver (satin aluminium with a black glass display) |
 | 3.1.4 | New app icon (a play button sending out sound waves); the mascot Pu on the welcome screen and in About |
 | 3.1.3 | New installations start in English (switch to Traditional Chinese with one click); LINN spelled consistently in the English interface |
 | 3.1.2 | YouTube sound is sent to LINN over Songcast, so it stays almost in sync with the picture (previously 3–5 s behind) |
@@ -100,7 +101,9 @@ The app has these pages:
 
 ![Music Library: browsing the music on a NAS by album](docs/screenshots/en/library.png)
 
-Choose the player at the top right. "On click" at the bottom decides whether clicking a track plays it now, plays it next or adds it to the queue. The default appearance is dark; you can change it to light or to match the system in Settings.
+Choose the player at the top right. "On click" at the bottom decides whether clicking a track plays it now, plays it next or adds it to the queue. The app has two finishes inspired by the black and silver hi-fi players: Black (brushed metal, the default) and Silver (bead-blasted satin aluminium with a black glass display for the volume bar). Choose one, or Match system, under Settings › Appearance.
+
+![The Silver finish](docs/screenshots/en/now-playing-silver.png)
 
 The interface is available in English and Traditional Chinese. Click "English" or "繁體中文" at the bottom left to switch at once, without restarting and without interrupting playback. A new installation starts in English; to follow the operating system's language instead, choose it under Settings › Language. Updating keeps the language you already use. Only the hint text in date fields changes after the next start. Content from players and music servers, such as track and room names, is not translated.
 

@@ -132,7 +132,16 @@ $('quick-add').addEventListener('submit', async (e) => {
 
 // ---- 設定 -----------------------------------------------------------------
 
-const applyTheme = () => { document.documentElement.dataset.theme = state.settings.theme; };
+// 黑色機身或銀色機身（metal.css）；「跟隨系統」時依系統的深淺色決定。
+const darkScheme = matchMedia('(prefers-color-scheme: dark)');
+const applyTheme = () => {
+  const { theme } = state.settings;
+  const root = document.documentElement;
+  root.dataset.theme = theme;
+  root.dataset.finish = theme === 'dark' || (theme === 'system' && darkScheme.matches) ? 'black' : 'silver';
+  root.dataset.platform = state.platform || 'desktop';
+};
+darkScheme.addEventListener('change', applyTheme);
 
 function openSettings() {
   const s = state.settings;

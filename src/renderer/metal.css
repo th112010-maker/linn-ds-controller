@@ -1,0 +1,286 @@
+/* 電腦版與 Android 版共用的外觀：參考 LINN 播放器的兩種機身。
+ *   黑色機身 → 黑色陽極處理鋁合金（髮絲紋、車削旋鈕）；
+ *   銀色機身 → 噴砂的霧面鋁、拋光倒角、黑色玻璃顯示窗、玻璃旋鈕（檔案最後一段）。
+ * app.js 會在 <html> 標上 data-finish="black" 或 "silver"（「跟隨系統」也會換算好），
+ * 以及 data-platform（desktop 或 android）。
+ * 只覆蓋顏色、背景與陰影，版面仍由 style.css（Android 版再加 mobile.css）決定。 */
+
+:root {
+  /* 機身顏色 */
+  --bg: light-dark(#d5d8dc, #0b0c0e);
+  --chrome: light-dark(#e2e4e7, #151619);
+  --glow: transparent;
+  --card: light-dark(#e6e8eb, #16171a);
+  --raised: light-dark(#f2f3f5, #222428);
+  --line: light-dark(#b4b9c0, #2a2c31);
+  --edge: light-dark(#727881, #6d7178);
+  --text: light-dark(#15171b, #eef0f2);
+  --dim: light-dark(#4a5059, #a3a8b0);
+  --accent: light-dark(#8f4300, #f59a45);
+  --on-accent: light-dark(#ffffff, #1c0f02);
+  --ok: light-dark(#12662f, #52cc7c);
+  --danger: light-dark(#a01f18, #ff8f84);
+
+  /* 金屬面：上緣受光、下緣陰影 */
+  --metal-hi: light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.11));
+  --metal-top: light-dark(#eef0f2, #23252a);
+  --metal-mid: light-dark(#d9dce0, #18191c);
+  --metal-low: light-dark(#c3c7cd, #0f1012);
+  --metal-shade: light-dark(rgb(40 46 56 / 0.28), rgb(0 0 0 / 0.65));
+  --metal-edge: light-dark(#a3a9b1, #050506);
+  /* 凹槽（輸入框、滑桿軌道） */
+  --groove: light-dark(#c9cdd2, #070809);
+
+  /* 髮絲紋：水平拉長的雜訊，亮紋與暗紋各一層 */
+  --brush: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='320'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.003 0.75' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.11 -0.03'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23a)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='560' height='280'%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.004 0.9' numOctaves='2' seed='19' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.35 -0.12'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E");
+}
+/* ---- 機身：整個背景是一塊拉絲鋁板，上方受光 ---- */
+body { background: var(--bg); }
+.app {
+  background:
+    var(--brush),
+    radial-gradient(ellipse 120% 60% at 50% -10%, light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.06)), transparent 70%),
+    linear-gradient(180deg, light-dark(#dfe2e5, #121316), var(--bg) 60%);
+}
+
+/* 標題列、音量列、功能列：獨立的金屬面板，邊緣有倒角的亮線與暗線 */
+.titlebar, .dock, .nav {
+  background: var(--brush), linear-gradient(180deg, var(--metal-top), var(--metal-mid) 55%, var(--metal-low));
+  border-color: var(--metal-edge);
+}
+.titlebar { box-shadow: inset 0 -1px 0 light-dark(rgb(0 0 0 / 0.12), rgb(255 255 255 / 0.04)), 0 1px 0 var(--metal-hi), 0 2px 6px var(--metal-shade); position: relative; z-index: 2; }
+.dock, .nav { box-shadow: inset 0 1px 0 var(--metal-hi); }
+
+/* 桌面版：視窗右上角的最小化、最大化、關閉鍵由系統畫成單一顏色（main.js 的 overlay()），
+ * 標題列用同一個顏色才接得起來，所以不加紋路與漸層，只留下緣的倒角。 */
+[data-platform="desktop"] .titlebar { background: light-dark(#d9dbde, #191a1d); }
+[data-platform="desktop"][data-finish="silver"] .titlebar { background: #d9dbde; }
+
+/* ---- 按鈕：切削出來的金屬鍵 ---- */
+button, select {
+  background: var(--brush), linear-gradient(180deg, var(--metal-top), var(--metal-mid) 60%, var(--metal-low));
+  border-color: var(--metal-edge);
+  box-shadow: inset 0 1px 0 var(--metal-hi), 0 1px 2px var(--metal-shade);
+}
+button:hover:not(:disabled) { background: var(--brush), linear-gradient(180deg, var(--raised), var(--metal-mid)); }
+button:active:not(:disabled) { background: var(--brush), linear-gradient(180deg, var(--metal-low), var(--metal-mid)); box-shadow: inset 0 1px 3px var(--metal-shade); }
+/* 原本就沒有外框的按鈕（圖示鍵、選單、清單項目）維持平的，只在按下時有凹陷感 */
+.icon, .nav button, #players, .mode, .link, .tile > .main, .files .main, .mini-track, .tabs button, [role="tab"] {
+  background: none; box-shadow: none;
+}
+.icon:active:not(:disabled), .mode:active:not(:disabled) { background: light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.06)); box-shadow: none; }
+#players:hover, #players[aria-expanded="true"] { background: light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.05)); box-shadow: none; }
+
+/* 主要按鈕：橘色陽極處理的金屬。表面平滑、只有上緣的反光（加上拉絲紋會像木頭） */
+.primary {
+  background: linear-gradient(180deg, light-dark(#c9661a, #ffb870), light-dark(#a95209, #f59a45) 52%, light-dark(#8f4300, #e2801f));
+  border-color: light-dark(#5e2c00, #a24f08);
+  box-shadow: inset 0 1px 0 light-dark(rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.55)), inset 0 -1px 0 rgb(0 0 0 / 0.15), 0 1px 3px var(--metal-shade);
+}
+.primary:hover:not(:disabled) { background: linear-gradient(180deg, light-dark(#d4722a, #ffc285), light-dark(#b35a0c, #f7a556) 52%, light-dark(#9a4a04, #e88a2c)); }
+.primary:active:not(:disabled) { background: linear-gradient(180deg, light-dark(#8f4300, #e2801f), light-dark(#a95209, #f59a45)); box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.3); }
+
+/* 輸入框：銑出來的凹槽 */
+input:not([type="range"], [type="checkbox"], [type="radio"]), textarea {
+  background: light-dark(#f4f5f7, #0d0e10);
+  border-color: var(--metal-edge);
+  box-shadow: inset 0 1px 3px var(--metal-shade), 0 1px 0 var(--metal-hi);
+}
+
+/* 滑桿：凹槽軌道加上小旋鈕 */
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px; border-radius: 3px;
+  background: linear-gradient(to right, var(--fill) var(--progress), var(--groove) var(--progress));
+  box-shadow: inset 0 1px 2px var(--metal-shade), 0 1px 0 var(--metal-hi);
+}
+input[type="range"]::-webkit-slider-thumb {
+  width: 22px; height: 22px; margin-top: -8px;
+  background:
+    radial-gradient(circle at 50% 50%, var(--fill) 0 3px, transparent 3.5px),
+    conic-gradient(from 20deg, light-dark(#fbfcfd, #5a5e65), light-dark(#aeb3ba, #1c1d21), light-dark(#f2f3f5, #4b4f56), light-dark(#a3a8b0, #18191c), light-dark(#fbfcfd, #5a5e65));
+  border: 1px solid var(--metal-edge);
+  box-shadow: 0 1px 3px var(--metal-shade), inset 0 1px 0 var(--metal-hi);
+}
+.volume input { --fill: var(--accent); }
+
+/* ---- 播放鍵：車削的旋鈕（像 LINN 機身上的音量旋鈕） ---- */
+.play {
+  border: 3px solid transparent;
+  background:
+    repeating-radial-gradient(circle, light-dark(rgb(255 255 255 / 0.18), rgb(255 255 255 / 0.03)) 0 1px, transparent 1px 3px) padding-box,
+    radial-gradient(circle at 50% 30%, light-dark(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.10)), transparent 60%) padding-box,
+    conic-gradient(from 0deg, light-dark(#cfd3d8, #2c2e33), light-dark(#8e949c, #111214), light-dark(#eef0f2, #3c3f45), light-dark(#888e96, #0f1012),
+      light-dark(#d8dbdf, #2f3136), light-dark(#90969e, #131416), light-dark(#f3f4f6, #41444a), light-dark(#8a9098, #101113), light-dark(#cfd3d8, #2c2e33)) padding-box,
+    linear-gradient(180deg, light-dark(#ffffff, #5d6168), light-dark(#7d838c, #050506)) border-box;
+  box-shadow: 0 0 0 1px var(--metal-edge), 0 10px 22px var(--metal-shade), 0 2px 4px var(--metal-shade);
+  color: var(--text);
+}
+.play:hover:not(:disabled) { filter: brightness(1.06); background:
+    repeating-radial-gradient(circle, light-dark(rgb(255 255 255 / 0.18), rgb(255 255 255 / 0.03)) 0 1px, transparent 1px 3px) padding-box,
+    radial-gradient(circle at 50% 30%, light-dark(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.10)), transparent 60%) padding-box,
+    conic-gradient(from 0deg, light-dark(#cfd3d8, #2c2e33), light-dark(#8e949c, #111214), light-dark(#eef0f2, #3c3f45), light-dark(#888e96, #0f1012),
+      light-dark(#d8dbdf, #2f3136), light-dark(#90969e, #131416), light-dark(#f3f4f6, #41444a), light-dark(#8a9098, #101113), light-dark(#cfd3d8, #2c2e33)) padding-box,
+    linear-gradient(180deg, light-dark(#ffffff, #5d6168), light-dark(#7d838c, #050506)) border-box; }
+.play:active:not(:disabled) { filter: brightness(0.94); box-shadow: 0 0 0 1px var(--metal-edge), 0 4px 10px var(--metal-shade); }
+.transport .play svg { filter: drop-shadow(0 1px 0 light-dark(rgb(255 255 255 / 0.8), rgb(0 0 0 / 0.8))); }
+
+/* 音量列上的小播放鍵：同樣的車削旋鈕，小一號 */
+.round {
+  border: 2px solid transparent;
+  background:
+    repeating-radial-gradient(circle, light-dark(rgb(255 255 255 / 0.18), rgb(255 255 255 / 0.03)) 0 1px, transparent 1px 3px) padding-box,
+    conic-gradient(from 0deg, light-dark(#cfd3d8, #2c2e33), light-dark(#8e949c, #111214), light-dark(#eef0f2, #3c3f45), light-dark(#888e96, #0f1012),
+      light-dark(#d8dbdf, #2f3136), light-dark(#90969e, #131416), light-dark(#f3f4f6, #41444a), light-dark(#8a9098, #101113), light-dark(#cfd3d8, #2c2e33)) padding-box,
+    linear-gradient(180deg, light-dark(#ffffff, #5d6168), light-dark(#7d838c, #050506)) border-box;
+  box-shadow: 0 0 0 1px var(--metal-edge), 0 4px 10px var(--metal-shade);
+}
+.round:hover:not(:disabled) { filter: brightness(1.06); }
+
+/* ---- 封面：嵌在機身裡的顯示窗 ---- */
+.art {
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px var(--metal-edge), 0 0 0 4px light-dark(#c7cbd0, #1b1c20), 0 0 0 5px var(--metal-edge), 0 18px 40px var(--metal-shade);
+}
+.kicker { text-transform: uppercase; letter-spacing: 0.22em; }
+
+/* ---- 卡片、對話框、「手機的聲音」：獨立的金屬面板 ---- */
+.card, dialog, .phone-audio, [popover] {
+  background: var(--brush), linear-gradient(180deg, var(--metal-top), var(--metal-mid) 50%, var(--metal-low));
+  border-color: var(--metal-edge);
+  box-shadow: inset 0 1px 0 var(--metal-hi), 0 4px 14px var(--metal-shade);
+}
+.phone-audio.on { border-color: color-mix(in oklab, var(--ok), var(--metal-edge) 40%); box-shadow: inset 0 1px 0 var(--metal-hi), 0 0 0 1px color-mix(in oklab, var(--ok), transparent 60%), 0 4px 14px var(--metal-shade); }
+.pa-level { background: var(--groove); box-shadow: inset 0 1px 2px var(--metal-shade); }
+
+/* 音源等方塊按鈕：選中時像亮起指示燈 */
+.tiles button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 1px 0 var(--metal-hi), inset 0 0 0 1px var(--accent), 0 0 10px color-mix(in oklab, var(--accent), transparent 70%); }
+
+/* 功能列：目前頁面的指示線像一條發光的燈 */
+.nav button[aria-current="page"] svg { filter: drop-shadow(0 0 4px color-mix(in oklab, var(--accent), transparent 40%)); }
+.dot.on { box-shadow: 0 0 6px var(--ok); }
+
+/* ======================================================================
+ * 銀色機身：噴砂霧面鋁的上蓋、拋光的倒角、黑色玻璃顯示窗、壓克力玻璃旋鈕。
+ * 沒有拉絲紋，靠大片柔和的光線變化表現金屬感。
+ * ====================================================================== */
+:root[data-finish="silver"] {
+  --bg: #c9cbce;
+  --chrome: #dcdee0;
+  --card: #d7d9db;
+  --raised: #e6e7e9;
+  --line: #a9adb2;
+  --edge: #8a8f95;
+  --text: #17191c;
+  --dim: #4b5057;
+  --metal-hi: rgb(255 255 255 / 0.95);
+  --metal-top: #e4e5e7;
+  --metal-mid: #d2d4d7;
+  --metal-low: #c0c3c6;
+  --metal-shade: rgb(30 34 40 / 0.25);
+  --metal-edge: #9a9fa5;
+  --groove: #b4b8bd;
+  /* 噴砂紋：很細、沒有方向的顆粒，亮點與暗點各一層 */
+  --brush: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.55 -0.22'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23a)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='1' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.1 0 0 0 0 0.11 0 0 0 0 0.13 0 0 0 0.35 -0.14'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E");
+  /* 拋光倒角：一條亮線、下面一條淡淡的反光 */
+  --chamfer: inset 0 1px 0 #fff, inset 0 2px 0 rgb(255 255 255 / 0.35);
+}
+
+/* 上蓋：中間偏上最亮，往兩側與下方漸暗，像攝影棚燈光打在霧面鋁上 */
+[data-finish="silver"] .app {
+  background:
+    var(--brush),
+    radial-gradient(ellipse 85% 45% at 50% 0%, rgb(255 255 255 / 0.85), transparent 75%),
+    radial-gradient(ellipse 140% 90% at 50% 10%, transparent 55%, rgb(120 125 132 / 0.28)),
+    linear-gradient(180deg, #e2e3e5, #cdd0d3 45%, #bfc2c5);
+}
+[data-finish="silver"] :is(.titlebar, .nav, .card, dialog, .phone-audio, [popover]) {
+  background: var(--brush), radial-gradient(ellipse 90% 120% at 50% 0%, rgb(255 255 255 / 0.55), transparent 70%), linear-gradient(180deg, #e3e4e6, #cfd1d4);
+}
+[data-finish="silver"] .titlebar { box-shadow: var(--chamfer), 0 1px 0 rgb(0 0 0 / 0.18), 0 3px 8px var(--metal-shade); }
+[data-finish="silver"] .nav { box-shadow: var(--chamfer); }
+[data-finish="silver"] :is(.card, dialog, .phone-audio, [popover]) { box-shadow: var(--chamfer), 0 0 0 1px rgb(0 0 0 / 0.06), 0 6px 18px var(--metal-shade); }
+[data-finish="silver"] .phone-audio.on { box-shadow: var(--chamfer), 0 0 0 1px color-mix(in oklab, var(--ok), transparent 55%), 0 6px 18px var(--metal-shade); }
+
+[data-finish="silver"] :is(button, select) {
+  background: var(--brush), linear-gradient(180deg, #eeeff0, #d6d8db 60%, #c8cbce);
+  box-shadow: var(--chamfer), 0 1px 2px var(--metal-shade);
+}
+[data-finish="silver"] button:hover:not(:disabled) { background: var(--brush), linear-gradient(180deg, #f4f5f6, #dcdee0); }
+[data-finish="silver"] button:active:not(:disabled) { background: var(--brush), linear-gradient(180deg, #c3c6ca, #d3d5d8); box-shadow: inset 0 1px 3px var(--metal-shade); }
+[data-finish="silver"] :is(.icon, .nav button, #players, .mode, .link, .tile > .main, .files .main, .mini-track, .tabs button, [role="tab"]) { background: none; box-shadow: none; }
+[data-finish="silver"] .primary {
+  background: linear-gradient(180deg, #c9661a, #a95209 52%, #8f4300);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 -1px 0 rgb(0 0 0 / 0.15), 0 1px 3px var(--metal-shade);
+}
+[data-finish="silver"] .primary:hover:not(:disabled) { background: linear-gradient(180deg, #d4722a, #b35a0c 52%, #9a4a04); }
+[data-finish="silver"] .primary:active:not(:disabled) { background: linear-gradient(180deg, #8f4300, #a95209); box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.3); }
+[data-finish="silver"] input:not([type="range"], [type="checkbox"], [type="radio"]), [data-finish="silver"] textarea {
+  background: #f1f2f3; box-shadow: inset 0 1px 3px var(--metal-shade), 0 1px 0 #fff;
+}
+
+/* 滑桿的小旋鈕：拋光的鋼 */
+[data-finish="silver"] input[type="range"]::-webkit-slider-thumb {
+  background:
+    radial-gradient(circle at 50% 50%, var(--fill) 0 3px, transparent 3.5px),
+    radial-gradient(circle at 40% 30%, #fff 0 20%, transparent 55%),
+    conic-gradient(from 20deg, #fdfdfe, #a7acb3, #f3f4f5, #9ca1a8, #fdfdfe);
+}
+
+/* ---- 播放鍵：壓克力玻璃旋鈕，底下是拋光的鋼環 ---- */
+[data-finish="silver"] .play, [data-finish="silver"] .play:hover:not(:disabled) {
+  border: 4px solid transparent;
+  background:
+    /* 玻璃上方的反光與下緣的折射亮邊 */
+    radial-gradient(ellipse 70% 40% at 50% 18%, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0) 70%) padding-box,
+    radial-gradient(circle at 50% 50%, transparent 0 80%, rgb(255 255 255 / 0.9) 86%, rgb(150 156 163 / 0.6) 92%, rgb(255 255 255 / 0.7) 97%) padding-box,
+    /* 透過玻璃看到的霧面鋁 */
+    radial-gradient(circle at 50% 60%, #e9eaec, #c4c7cb 75%, #aeb2b7) padding-box,
+    /* 鋼環 */
+    conic-gradient(from 200deg, #f8f9fa, #8d939a, #eceef0, #7f858c, #fbfcfc, #959ba2, #f8f9fa) border-box;
+  box-shadow: 0 0 0 1px #8b9096, 0 0 0 5px rgb(255 255 255 / 0.5), 0 0 0 6px #a4a9ae, 0 12px 26px rgb(30 34 40 / 0.35), 0 3px 6px rgb(30 34 40 / 0.25);
+  color: #26292d;
+  filter: none;
+}
+[data-finish="silver"] .play:active:not(:disabled) { filter: brightness(0.96); }
+[data-finish="silver"] .transport .play svg { filter: drop-shadow(0 1px 0 rgb(255 255 255 / 0.9)); }
+
+/* 封面：嵌在霧面鋁裡，四周一圈拋光倒角 */
+[data-finish="silver"] .art { box-shadow: 0 0 0 1px #8f949a, 0 0 0 3px #f4f5f6, 0 0 0 4px #9da2a8, 0 16px 34px var(--metal-shade); }
+
+/* ---- 黑色玻璃顯示窗：底部的音量與播放列 ----
+ * 像 LINN 機身正面的顯示窗：左邊受光偏灰、往右變成純黑，上緣一道拋光的鋁邊。
+ * color-scheme: dark 讓裡面所有 light-dark() 顏色自動換成深色版本（白字）。 */
+[data-finish="silver"] .dock {
+  color-scheme: dark;
+  color: #f2f3f5;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.10), rgb(255 255 255 / 0) 40%),
+    linear-gradient(100deg, #6a6d72 0%, #3c3e42 28%, #141517 58%, #030304 85%, #000 100%);
+  border-color: #000;
+  box-shadow: 0 -1px 0 #9ca1a7, 0 -2px 0 #fff, inset 0 1px 0 rgb(255 255 255 / 0.18);
+  --dim: #b7bbc1;
+  --line: rgb(255 255 255 / 0.18);
+}
+/* 顯示窗上沒有按鍵外框：只留圖示與文字，「點選」選單留一條淡淡的框 */
+[data-finish="silver"] .dock :is(button, select) { background: none; box-shadow: none; border-color: transparent; color: inherit; }
+[data-finish="silver"] .dock #click-action { border-color: rgb(255 255 255 / 0.16); }
+[data-finish="silver"] .dock :is(button, select):hover:not(:disabled) { background: rgb(255 255 255 / 0.08); }
+[data-finish="silver"] .dock :is(button, select):active:not(:disabled) { background: rgb(255 255 255 / 0.14); box-shadow: none; }
+/* 顯示窗裡的播放鍵：細白框的圓，像顯示窗上的 ▶ */
+[data-finish="silver"] .dock .round, [data-finish="silver"] .dock .round:hover:not(:disabled) {
+  border: 1.5px solid rgb(255 255 255 / 0.75); background: rgb(255 255 255 / 0.04); box-shadow: none; filter: none;
+}
+/* 顯示窗裡的滑桿：一條細線，像顯示窗上的進度線 */
+[data-finish="silver"] .dock input[type="range"] { --fill: rgb(255 255 255 / 0.85); }
+[data-finish="silver"] .dock input[type="range"]::-webkit-slider-runnable-track {
+  height: 2px; border-radius: 1px; box-shadow: none;
+  background: linear-gradient(to right, var(--fill) var(--progress), rgb(255 255 255 / 0.22) var(--progress));
+}
+[data-finish="silver"] .dock input[type="range"]::-webkit-slider-thumb {
+  width: 16px; height: 16px; margin-top: -7px; border: 0;
+  background: radial-gradient(circle at 40% 35%, #fff, #d9dcdf 60%, #a9aeb4);
+  box-shadow: 0 0 0 4px rgb(255 255 255 / 0.12), 0 1px 3px rgb(0 0 0 / 0.6);
+}
+[data-finish="silver"] .dock .thumb { background: rgb(255 255 255 / 0.08); }

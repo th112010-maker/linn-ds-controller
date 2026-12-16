@@ -7,6 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src http: https: data:; base-uri 'none'; form-action 'none'">
 <title>LINN DS 控制器</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="metal.css">
 <script type="module" src="i18n.js" blocking="render"></script>
 </head>
 <body>
@@ -379,7 +380,7 @@
       <div class="field"><label for="volume-cap">音量上限</label><input type="number" id="volume-cap" min="1" max="100" aria-describedby="cap-help"></div>
       <p id="cap-help" class="help">從這個程式調整音量時不會超過此值，也不會超過播放器本身的上限。</p>
       <div class="field"><label for="theme">外觀</label>
-        <select id="theme"><option value="dark">深色</option><option value="light">淺色</option><option value="system">跟隨系統</option></select></div>
+        <select id="theme"><option value="dark">黑色機身</option><option value="light">銀色機身</option><option value="system">跟隨系統</option></select></div>
       <div class="field"><label for="language">語言</label>
         <select id="language"><option value="en" lang="en" translate="no">English</option><option value="zh-Hant" lang="zh-Hant" translate="no">繁體中文</option><option value="system">跟隨系統</option></select></div>
     </fieldset>

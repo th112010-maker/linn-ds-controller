@@ -199,9 +199,9 @@
   "音量上限": "Volume limit",
   "從這個程式調整音量時不會超過此值，也不會超過播放器本身的上限。": "This app never sets the volume above this value or above the player’s own limit.",
   "外觀": "Appearance",
-  "深色": "Dark",
-  "淺色": "Light",
   "跟隨系統": "Match system",
+  "黑色機身": "Black",
+  "銀色機身": "Silver",
   "語言": "Language",
   "進階連線設定": "Advanced connection settings",
   "播放器連接埠": "Player port",
@@ -499,6 +499,7 @@
   "Songcast 延遲（毫秒）": "Songcast delay (ms)",
   "Songcast 只讓 LINN 先緩衝很短的時間，YouTube 的影片和聲音幾乎同步；如果偶爾斷音，把延遲調高一些。網路電台方式會慢 3–5 秒，只在 Songcast 無法使用時選擇。沒有 Songcast 音源的機種會自動改用網路電台。": "With Songcast, LINN buffers only a short time, so YouTube video and sound stay almost in sync. If the sound drops out now and then, raise the delay a little. Internet radio lags 3–5 seconds; choose it only if Songcast doesn’t work. Players without a Songcast source use internet radio automatically.",
   "正在用 Songcast 接收這台電腦的聲音。": "Receiving this computer’s sound over Songcast.",
+  "正在用 Songcast 接收這支手機的聲音。": "Receiving this phone’s sound over Songcast.",
   "Songcast 延遲需介於 40 到 1000 毫秒": "The Songcast delay must be between 40 and 1000 ms",
   "這台播放器不支援 Songcast": "This player doesn’t support Songcast"
 }

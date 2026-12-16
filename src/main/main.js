@@ -33,7 +33,8 @@ function throttle(fn, ms) {
 const send = (channel, data) => { if (win && !win.isDestroyed()) win.webContents.send(channel, data); };
 
 const TITLE_BAR = 52; // 與 style.css 的 --bar 相同
-const overlay = () => ({ color: nativeTheme.shouldUseDarkColors ? '#0c0f14' : '#e9ebef', symbolColor: nativeTheme.shouldUseDarkColors ? '#f2f3f5' : '#1b1e24', height: TITLE_BAR - 1 });
+// 視窗按鈕區（最小化、最大化、關閉）的顏色：和 metal.css 桌面版標題列的黑色機身／銀色機身相同。
+const overlay = () => ({ color: nativeTheme.shouldUseDarkColors ? '#191a1d' : '#d9dbde', symbolColor: nativeTheme.shouldUseDarkColors ? '#eef0f2' : '#17191c', height: TITLE_BAR - 1 });
 
 function createWindow() {
   if (win) {
