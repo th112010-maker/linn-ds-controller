@@ -368,6 +368,12 @@ test('從 1.x 升級：沒改過的外觀換成深色，自己選的保留', (t)
   assert.equal(load({ language: 'fr' }).get('language'), 'en');
   assert.equal(load({ folderView: 'list' }).get('folderView'), 'list');
   assert.equal(load({ folderView: 'x' }).get('folderView'), 'grid');
+  assert.equal(load({}).get('folderNames'), 'short');
+  assert.equal(load({ folderNames: 'full' }).get('folderNames'), 'full');
+  assert.equal(load({ folderNames: 'x' }).get('folderNames'), 'short');
+  assert.equal(load({}).get('treeWidth'), 0, '沒調整過就依視窗大小決定');
+  assert.equal(load({ treeWidth: 320.4 }).get('treeWidth'), 320);
+  assert.equal(load({ treeWidth: 5000 }).get('treeWidth'), 0);
 });
 
 test('搜尋：依伺服器能力選擇方式', async (t) => {

@@ -60,6 +60,7 @@ Download the Windows installer (64-bit) from this project's **Releases** page. M
 
 | Version | Highlights |
 | --- | --- |
+| 3.2.1 | The mascot Pu and the version number at the bottom left; in the file explorer, a "Full names" button shows long names in full, and the folder pane can be resized by dragging |
 | 3.2.0 | Two finishes inspired by black and silver hi-fi players: Black (brushed metal) and Silver (satin aluminium with a black glass display) |
 | 3.1.4 | New app icon (a play button sending out sound waves); the mascot Pu on the welcome screen and in About |
 | 3.1.3 | New installations start in English (switch to Traditional Chinese with one click); LINN spelled consistently in the English interface |
@@ -92,7 +93,7 @@ The app has these pages:
 | Page | Contents |
 | --- | --- |
 | Now Playing | Cover art and playback controls, with music, radio and Pins to browse below |
-| Music Library | Full browsing and search; play a whole album or artist. Below the top level there is "Up one level" and a path; "Folders" can be shown as thumbnails or in a file explorer (folder tree on the left, list on the right) |
+| Music Library | Full browsing and search; play a whole album or artist. Below the top level there is "Up one level" and a path; "Folders" can be shown as thumbnails or in a file explorer (folder tree on the left, list on the right; drag the divider to resize, and "Full names" wraps long names instead of cutting them short) |
 | YouTube | YouTube Music, the YouTube website and your own albums, plus playback controls and where the sound goes |
 | Queue | Reorder, remove and clear |
 | Control | Source selection, Songcast and standby |

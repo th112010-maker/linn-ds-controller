@@ -400,6 +400,12 @@ function renderLibrary() {
   for (const b of $('folder-view').children) b.setAttribute('aria-pressed', String(b.dataset.mode === state.settings.folderView));
   $('view-library').classList.toggle('explorer', explorer);
   $('tree').hidden = !explorer;
+  const full = state.settings.folderNames === 'full';
+  $('full-names').hidden = !explorer;
+  $('full-names').setAttribute('aria-pressed', String(full));
+  $('view-library').classList.toggle('full-names', explorer && full);
+  $('tree-splitter').hidden = !explorer;
+  if (explorer) setTreeWidth(state.settings.treeWidth);
   if (explorer) showTree([{ ...library.path[0], title: state.servers.find((s) => s.udn === catalog.server)?.name }, ...library.path.slice(1)], (path) => openFolder([library.path[0], ...path.slice(1)]));
   if (library.path.length < 2 || library.query) $('folder').dataset.id = '';
   renderFolder();
@@ -446,6 +452,56 @@ for (const b of $('folder-view').children) {
     if (saved) { state.settings = saved; renderLibrary(); }
   };
 }
+$('full-names').onclick = async () => {
+  const saved = await run(api.saveSettings({ folderNames: state.settings.folderNames === 'full' ? 'short' : 'full' }));
+  if (saved) { state.settings = saved; renderLibrary(); }
+};
+
+// 資料夾樹與清單之間的分隔線：拖曳或用方向鍵調整資料夾樹的寬度，按兩下回到依視窗大小自動決定。
+// （renderLibrary 可能在這段執行前就被呼叫，所以下面三個用函式宣告，不依賴後面才定義的常數）
+const splitter = $('tree-splitter');
+const MIN_TREE = 160;
+function treeNow() { return Math.round($('tree').getBoundingClientRect().width); }
+function treeMax() { return Math.max(160, Math.min(640, $('tree').parentElement.clientWidth - 420)); } // 清單至少留 420 像素，名稱欄才不會被擠成一長條
+function setTreeWidth(px) {
+  const body = $('tree').parentElement;
+  if (px) body.style.setProperty('--tree-w', `${Math.min(px, treeMax())}px`);
+  else body.style.removeProperty('--tree-w');
+  Object.entries({ 'aria-valuemin': 160, 'aria-valuemax': treeMax(), 'aria-valuenow': treeNow() }).forEach(([k, v]) => $('tree-splitter').setAttribute(k, v));
+}
+let saveWidth;
+function resizeTree(px) {
+  const width = px ? Math.min(treeMax(), Math.max(MIN_TREE, Math.round(px))) : 0;
+  setTreeWidth(width);
+  clearTimeout(saveWidth); // 拖曳時不用每一步都存
+  saveWidth = setTimeout(async () => {
+    const saved = await run(api.saveSettings({ treeWidth: width }));
+    if (saved) state.settings = saved;
+  }, 400);
+}
+splitter.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  const start = e.clientX;
+  const width = treeNow();
+  const move = (ev) => resizeTree(width + ev.clientX - start);
+  splitter.setPointerCapture(e.pointerId);
+  splitter.classList.add('dragging');
+  splitter.addEventListener('pointermove', move);
+  splitter.addEventListener('lostpointercapture', () => {
+    splitter.classList.remove('dragging');
+    splitter.removeEventListener('pointermove', move);
+  }, { once: true });
+});
+splitter.addEventListener('dblclick', () => resizeTree(0));
+splitter.addEventListener('keydown', (e) => {
+  const step = e.shiftKey ? 64 : 16;
+  const px = { ArrowLeft: treeNow() - step, ArrowRight: treeNow() + step, Home: MIN_TREE, End: treeMax() }[e.key];
+  if (px === undefined) return;
+  e.preventDefault();
+  resizeTree(px);
+});
+
 // 和檔案總管相同的快速鍵，以及滑鼠側邊的「上一頁」鍵。
 const browsing = () => state.view === 'library' && !document.querySelector('dialog[open]') && !$('menu').matches(':popover-open');
 document.addEventListener('keydown', (e) => {

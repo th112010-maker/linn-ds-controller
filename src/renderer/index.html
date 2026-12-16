@@ -41,6 +41,7 @@
   <symbol id="i-home" viewBox="0 0 24 24" class="line"><path d="M4 11.500L12 4.500l8 7M6.500 10v9.500h11V10M10.500 19.500v-5h3v5"/></symbol>
   <symbol id="i-parent" viewBox="0 0 24 24" class="line"><path d="M12 19.500v-15M5.500 11L12 4.500l6.500 6.500"/></symbol>
   <symbol id="i-grid" viewBox="0 0 24 24" class="line"><path d="M4 4h6.500v6.500H4zM13.500 4H20v6.500h-6.500zM4 13.500h6.500V20H4zM13.500 13.500H20V20h-6.500z"/></symbol>
+  <symbol id="i-wrap" viewBox="0 0 24 24" class="line"><path d="M4 6h16M4 12h12.500a3.500 3.500 0 0 1 0 7H12M14.500 16.500 12 19l2.500 2.500M4 18h4.500"/></symbol>
   <symbol id="i-explorer" viewBox="0 0 24 24" class="line"><path d="M3.500 5h17v14h-17zM9 5v14M12 9h5.500M12 12h5.500M12 15h5.500"/></symbol>
   <symbol id="i-globe" viewBox="0 0 24 24" class="line"><circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24" class="line"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
@@ -79,6 +80,7 @@
     <button type="button" id="open-settings" title="設定"><svg aria-hidden="true"><use href="#i-gear"/></svg><span>設定</span></button>
     <button type="button" id="switch-language" translate="no"><svg aria-hidden="true"><use href="#i-globe"/></svg><span></span></button>
     <div class="nav-scan" id="nav-scan" hidden><p>正在掃描網段</p><progress class="scan-progress" aria-label="掃描進度"></progress></div>
+    <div class="nav-foot"><svg class="mascot" aria-hidden="true"><use href="#mascot"/></svg><span id="nav-version"></span></div>
   </nav>
 
   <main>
@@ -148,9 +150,11 @@
           <button type="button" data-mode="grid"><svg aria-hidden="true"><use href="#i-grid"/></svg><span>縮圖</span></button>
           <button type="button" data-mode="list"><svg aria-hidden="true"><use href="#i-explorer"/></svg><span>檔案管理員</span></button>
         </div>
+        <button type="button" id="full-names" aria-pressed="false" title="過長的名稱換行顯示，不截短" hidden><svg aria-hidden="true"><use href="#i-wrap"/></svg><span>完整名稱</span></button>
       </div>
       <div class="library-body">
         <ul class="tree" id="tree" role="tree" aria-label="資料夾" hidden></ul>
+        <div class="splitter" id="tree-splitter" role="separator" aria-orientation="vertical" aria-controls="tree" aria-label="資料夾欄的寬度（拖曳或用方向鍵調整，按兩下還原）" tabindex="0" hidden></div>
         <div class="scroll" id="library-panel" role="tabpanel" tabindex="-1">
           <div class="folder" id="folder" hidden></div>
           <ul class="grid" id="library-grid"></ul>

@@ -222,6 +222,7 @@ Object.assign($('switch-language'), { lang: other.lang, title: other.title }).qu
 const back = JSON.parse(sessionStorage.getItem('return') || 'null');
 sessionStorage.removeItem('return');
 $('version').textContent = t('版本 {0}', state.version);
+Object.assign($('nav-version'), { textContent: t('版本 {0}', state.version) }).dataset.short = state.version; // 窄視窗只顯示版本號
 showView(back?.view || 'now');
 renderClickAction();
 render();

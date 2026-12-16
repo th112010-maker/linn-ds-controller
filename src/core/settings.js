@@ -21,6 +21,8 @@ const DEFAULTS = {
   language: 'en', // 新安裝以英文為主，繁體中文由使用者自己切換；system 跟隨作業系統、zh-Hant、en。已存過設定的舊版使用者保留原本的選擇
   clickAction: 'now', // 點選曲目時：now 立即播放、next 排下一首、end 加到最後
   folderView: 'grid', // 音樂庫「資料夾」的檢視：grid 縮圖、list 檔案管理員
+  folderNames: 'short', // 檔案管理員的名稱：short 過長的截短成一行、full 換行顯示完整名稱
+  treeWidth: 0, // 檔案管理員左側資料夾樹的寬度（像素）；0 表示依視窗大小自動決定
   selected: '',
   known: [], // [{ udn, location, kind }]
   schedules: [],
@@ -62,6 +64,8 @@ const CHECK = {
   language: (v) => (LANGUAGES.includes(v) || v === 'system' ? v : 'en'),
   clickAction: (v) => (['now', 'next', 'end'].includes(v) ? v : 'now'),
   folderView: (v) => (v === 'list' ? 'list' : 'grid'),
+  folderNames: (v) => (v === 'full' ? 'full' : 'short'),
+  treeWidth: (v) => { const n = Math.round(Number(v)); return n >= 160 && n <= 640 ? n : 0; },
   selected: String,
   schedules: (v) => v.map(normalizeSchedule),
   skipDates: normalizeSkip,
