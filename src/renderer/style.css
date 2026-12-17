@@ -42,6 +42,9 @@ button, select, input, textarea { font: inherit; color: inherit; }
 button, select, input:not([type="range"], [type="checkbox"], [type="radio"]), textarea {
   background: var(--card); border: 1px solid var(--edge); border-radius: var(--radius); padding: 6px 14px; min-height: 34px;
 }
+/* 下拉選單展開後的清單由系統另外畫，背景取 select 的底色；select 用漸層當背景時底色是透明的，
+ * 清單就變成白底，黑色機身的白字會看不見。所以選項自己指定底色與字色。 */
+option, optgroup { background-color: var(--card); color: var(--text); }
 button { cursor: pointer; white-space: nowrap; }
 button:hover:not(:disabled) { background: var(--raised); }
 button:disabled { opacity: 0.4; cursor: default; }

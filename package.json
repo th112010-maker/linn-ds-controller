@@ -1,7 +1,7 @@
 {
   "name": "linn-ds-controller",
   "productName": "LINN DS Controller",
-  "version": "3.2.1",
+  "version": "3.2.2",
   "description": "Desktop controller for LINN DS / DSM network music players, with cross-subnet control, scheduled playback and YouTube to LINN",
   "main": "src/main/main.js",
   "private": true,

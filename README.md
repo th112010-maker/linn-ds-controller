@@ -60,6 +60,7 @@ Download the Windows installer (64-bit) from this project's **Releases** page. M
 
 | Version | Highlights |
 | --- | --- |
+| 3.2.2 | Drop-down lists are readable in the Black finish (the options were white on white); new screenshots in the README |
 | 3.2.1 | The mascot Pu and the version number at the bottom left; in the file explorer, a "Full names" button shows long names in full, and the folder pane can be resized by dragging |
 | 3.2.0 | Two finishes inspired by black and silver hi-fi players: Black (brushed metal) and Silver (satin aluminium with a black glass display) |
 | 3.1.4 | New app icon (a play button sending out sound waves); the mascot Pu on the welcome screen and in About |
