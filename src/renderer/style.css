@@ -534,9 +534,24 @@ summary { cursor: pointer; }
   /* 底部多了播放控制時，把空間留給音量滑桿。 */
   .dock:has(:is(#mini, #video):not([hidden])) :is(.modes [data-act] span, #limit) { display: none; }
 }
-@media (max-width: 1340px) {
+/* 分頁要全部看得到。看瀏覽區實際的寬度，不看視窗：右側欄展開或收合，剩下的空間差很多。 */
+@container now (max-width: 1030px) {
   .browse-head .search { flex-basis: 150px; }
-  .browse-head .click-action span { display: none; } /* 讓位置給分頁 */
+  .browse-head .click-action span { display: none; }
+}
+@container now (max-width: 830px) {
+  .browse-head { gap: 12px; padding-inline: 21px 20px; }
+  .browse-head .search { flex-basis: 130px; }
+  .browse-head .tabs { gap: 0; }
+  .browse-head [role="tab"] { padding-inline: 7px; font-size: 14px; }
+  .browse-head [role="tab"][aria-selected="true"]::after { inset-inline: 7px; }
+}
+@container now (max-width: 690px) {
+  [data-platform="desktop"] .browse-head { gap: 8px; padding-inline-start: 15px; }
+  [data-platform="desktop"] .browse-head .search { flex-basis: 110px; min-width: 110px; }
+  [data-platform="desktop"] .browse-head .click-action .caret { display: none; }
+  [data-platform="desktop"] .browse-head [role="tab"] { padding-inline: 5px; }
+  [data-platform="desktop"] .browse-head [role="tab"][aria-selected="true"]::after { inset-inline: 5px; }
 }
 @media (max-width: 900px) {
   .plan-cols { grid-template-columns: minmax(0, 1fr); }
@@ -554,11 +569,7 @@ summary { cursor: pointer; }
   #nav-version { font-size: 0; } /* 窄的功能列只放得下版本號 */
   #nav-version::after { content: attr(data-short); font-size: 11px; }
   .hero, .view-head, .shelf { padding-inline: 20px; }
-  .browse-head { padding-inline: 10px 20px; }
-  .browse-head .search { flex-basis: 130px; }
-  .browse-head .tabs { gap: 0; }
-  .browse-head [role="tab"] { padding-inline: 7px; font-size: 14px; }
-  .browse-head [role="tab"][aria-selected="true"]::after { inset-inline: 7px; }
+  .browse-head { padding-inline-start: 13px; }
   .dock { gap: 14px; }
   .dock:has(:is(#mini, #video):not([hidden])) #db { display: none; }
   .dock:has(:is(#mini, #video):not([hidden])) .level { min-width: 50px; }
