@@ -2,7 +2,7 @@
 import { $, el, fillRows, openMenu, run, setText } from './ui.js';
 import { t, language } from './i18n.js';
 import { api, state, lists, current, statusOf } from './state.js';
-import { renderPlayer, renderTime, renderQueue, markQueue, renderClickAction, resetPlayer } from './player.js';
+import { renderPlayer, renderTime, renderQueue, markQueue, renderClickAction, renderSide, resetPlayer } from './player.js';
 import { renderServers, playerChanged, localListChanged, markRadio, onShowView } from './library.js';
 import { renderSchedules } from './schedule.js';
 import { castChanged } from './cast.js';
@@ -225,6 +225,7 @@ $('version').textContent = t('版本 {0}', state.version);
 Object.assign($('nav-version'), { textContent: t('版本 {0}', state.version) }).dataset.short = state.version; // 窄視窗只顯示版本號
 showView(back?.view || 'now');
 renderClickAction();
+renderSide();
 render();
 renderQueue();
 renderServers();

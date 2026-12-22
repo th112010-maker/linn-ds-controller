@@ -10,6 +10,9 @@ const ALLOWED = ['fullscreen', 'clipboard-sanitized-write'];
 const YOUTUBE = /^(www|music|m|consent|accounts)\.youtube\.com$/;
 const GOOGLE = /^(accounts|consent|myaccount)\.google\.(com|[a-z]{2}|com?\.[a-z]{2})$/;
 
+// 網站用深色外觀時沒有宣告 color-scheme，Chromium 就把整頁的捲軸畫成白色。只補這一項，不動網站的版面。
+const DARK = { 'music.youtube.com': 'html { color-scheme: dark; }', 'www.youtube.com': 'html[dark] { color-scheme: dark; }' };
+
 const parse = (url) => { try { return new URL(url); } catch { return null; } };
 
 /** 只有 YouTube 與 Google 的登入頁留在程式裡，其他連結交給使用者的瀏覽器。 */
@@ -26,6 +29,7 @@ function readMedia(m) {
   return {
     title: text(m.title), artist: text(m.artist), album: text(m.album), art: parse(m.art)?.protocol === 'https:' ? m.art : '',
     status: ['Playing', 'Buffering'].includes(m.status) ? m.status : 'Paused', seconds: number(m.seconds), duration: number(m.duration),
+    volume: Number.isFinite(m.volume) ? Math.min(1, Math.max(0, m.volume)) : 1, quiet: m.quiet === true,
   };
 }
 
@@ -73,6 +77,7 @@ class Sites {
     c.setWindowOpenHandler(({ url }) => { if (isInside(url)) c.loadURL(url).catch(() => {}); else this.#outside(url); return { action: 'deny' }; });
     const address = () => tell('address', { url: c.getURL(), back: c.navigationHistory.canGoBack(), forward: c.navigationHistory.canGoForward() });
     c.on('did-navigate', () => { tell('media', { media: null }); address(); this.#place(); }); // 縮放是各網域分開記的
+    c.on('dom-ready', () => { const css = DARK[parse(c.getURL())?.hostname]; if (css) c.insertCSS(css, { cssOrigin: 'user' }).catch(() => {}); });
     c.on('did-navigate-in-page', (_e, _url, main) => { if (main) address(); });
     c.on('did-fail-load', (_e, code, _text, _url, main) => { if (main && code !== -3) tell('failed'); }); // -3：被下一次換頁取代
     c.on('render-process-gone', () => tell('failed'));
@@ -121,7 +126,7 @@ class Sites {
       case 'focus': c.focus(); break;
       case 'outside': this.#outside(c.getURL()); break;
       case 'mute': c.setAudioMuted(Boolean(value)); break;
-      case 'play': case 'pause': case 'next': case 'previous': c.send('command', action); break;
+      case 'play': case 'pause': case 'next': case 'previous': case 'volume': c.send('command', action); break;
       case 'seek': c.send('command', action, Number(value) || 0); break;
       default:
     }

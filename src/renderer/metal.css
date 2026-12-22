@@ -265,7 +265,7 @@ input[type="range"]::-webkit-slider-thumb {
 }
 /* 顯示窗上沒有按鍵外框：只留圖示與文字，「點選」選單留一條淡淡的框 */
 [data-finish="silver"] .dock :is(button, select) { background: none; box-shadow: none; border-color: transparent; color: inherit; }
-[data-finish="silver"] .dock #click-action { border-color: rgb(255 255 255 / 0.16); }
+[data-finish="silver"] .dock #video-close { border-color: rgb(255 255 255 / 0.3); }
 [data-finish="silver"] .dock :is(button, select):hover:not(:disabled) { background: rgb(255 255 255 / 0.08); }
 [data-finish="silver"] .dock :is(button, select):active:not(:disabled) { background: rgb(255 255 255 / 0.14); box-shadow: none; }
 /* 顯示窗裡的播放鍵：細白框的圓，像顯示窗上的 ▶ */

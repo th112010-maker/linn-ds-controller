@@ -55,6 +55,9 @@
   <symbol id="i-note" viewBox="0 0 24 24" class="line"><path d="M9 17.500V5.500l10-2v12"/><circle cx="6.500" cy="17.500" r="2.500"/><circle cx="16.500" cy="15.500" r="2.500"/></symbol>
   <symbol id="i-radio" viewBox="0 0 24 24" class="line"><path d="M3.500 9h17v11h-17zM7 9l10-5M15 12.500h2.500"/><circle cx="8.500" cy="14.500" r="2.500"/></symbol>
   <symbol id="i-video" viewBox="0 0 24 24" class="line"><path d="M3.500 6h17v12h-17zM10.300 9.300v5.400l4.500-2.700z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" class="line"><path d="M6 10.500h12v9.500H6zM8.500 10.500V8a3.500 3.500 0 0 1 7 0v2.500"/></symbol>
+  <symbol id="i-side-close" viewBox="0 0 24 24" class="line"><path d="M3.500 5h17v14h-17zM15 5v14M8.500 9.500 11 12l-2.500 2.500"/></symbol>
+  <symbol id="i-side-open" viewBox="0 0 24 24" class="line"><path d="M3.500 5h17v14h-17zM15 5v14M11 9.500 8.500 12l2.500 2.500"/></symbol>
   <symbol id="i-group" viewBox="0 0 24 24" class="line"><path d="M4 5h7v14H4zM13 5h7v14h-7z"/><circle cx="7.500" cy="14" r="1.500"/><circle cx="16.500" cy="14" r="1.500"/></symbol>
   <!-- 吉祥物「小瀑」：蘇格蘭語的 linn 是瀑布、水潭；漣漪就是送出去的聲音 -->
   <defs><linearGradient id="m-water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fe0ff"/><stop offset="1" stop-color="#2f8fd8"/></linearGradient><linearGradient id="m-oru" gradientUnits="userSpaceOnUse" x1="200" y1="200" x2="824" y2="824"><stop offset="0" stop-color="#ffb46a"/><stop offset="1" stop-color="#f07818"/></linearGradient><linearGradient id="m-cup" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b424d"/><stop offset="1" stop-color="#1a1e24"/></linearGradient></defs>
@@ -126,6 +129,7 @@
         <div class="browse-head">
           <div class="tabs" id="shelf-tabs" role="tablist" aria-label="瀏覽方式"></div>
           <form class="search" role="search" id="shelf-form"><svg aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="shelf-search" aria-label="搜尋曲名、演出者或專輯" placeholder="搜尋…" autocomplete="off"></form>
+          <button type="button" class="mode click-action" aria-haspopup="menu" aria-expanded="false" title="點選音樂庫的曲目時要做什麼"><svg aria-hidden="true"><use href="#i-playnext"/></svg><span></span><svg aria-hidden="true" class="caret"><use href="#i-down"/></svg></button>
         </div>
         <div class="shelf-box" id="shelf-panel" role="tabpanel">
           <button type="button" class="shelf-nav" id="shelf-left" aria-label="往前捲動" hidden><svg aria-hidden="true"><use href="#i-left"/></svg></button>
@@ -141,6 +145,7 @@
         <h1 id="library-title">音樂庫</h1>
         <select id="server" aria-label="音樂伺服器"></select>
         <form class="search" role="search" id="library-form"><svg aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="library-search" aria-label="搜尋曲名、演出者或專輯" placeholder="搜尋曲名、演出者、專輯" autocomplete="off"></form>
+        <button type="button" class="mode click-action" aria-haspopup="menu" aria-expanded="false" title="點選音樂庫的曲目時要做什麼"><svg aria-hidden="true"><use href="#i-playnext"/></svg><span></span><svg aria-hidden="true" class="caret"><use href="#i-down"/></svg></button>
       </div>
       <div class="tabs" id="library-tabs" role="tablist" aria-label="瀏覽方式"></div>
       <div class="bar" id="library-bar" hidden>
@@ -186,7 +191,7 @@
           <button type="button" class="icon" id="site-forward" aria-label="下一頁" title="下一頁"><svg aria-hidden="true"><use href="#i-right"/></svg></button>
           <button type="button" class="icon" id="site-reload" aria-label="重新整理" title="重新整理"><svg aria-hidden="true"><use href="#i-reload"/></svg></button>
           <button type="button" class="icon" id="site-home" aria-label="網站首頁" title="網站首頁"><svg aria-hidden="true"><use href="#i-home"/></svg></button>
-          <p class="dim" id="site-address"></p>
+          <p class="address" id="site-address"><svg aria-hidden="true" id="site-lock"><use href="#i-lock"/></svg><b id="site-host"></b><span id="site-path"></span></p>
           <button type="button" class="icon" id="site-more" aria-haspopup="menu" aria-expanded="false" aria-label="網站的更多動作" title="網站的更多動作"><svg aria-hidden="true"><use href="#i-more"/></svg></button>
         </div>
       </div>
@@ -236,9 +241,12 @@
 
     <section class="view" id="view-schedule" aria-labelledby="schedule-title" hidden>
       <div class="view-head"><h1 id="schedule-title">排程</h1><p class="dim">在指定的日子自動播放與結束</p><button type="button" class="primary" id="plan-add">新增排程</button></div>
-      <div class="scroll pad">
+      <div class="scroll pad plan-layout">
+      <div class="plan-list">
       <ul class="plans" id="plan-rows"></ul>
       <p class="hint" id="plan-hint" hidden>還沒有排程。例如：週一至週五 09:00 播放電台，18:00 結束。</p>
+      </div>
+      <div class="plan-side">
       <section class="block" aria-labelledby="skip-title">
         <h2 id="skip-title">不播放的日期</h2>
         <p class="help">國定假日、連假或公司休假。所有排程在這些日子都不會開始播放。</p>
@@ -256,6 +264,7 @@
         <label class="check"><input type="checkbox" id="keep-awake"> 有排程時，不讓電腦自動睡眠（螢幕仍會關閉）</label>
         <label class="check" id="auto-start-row"><input type="checkbox" id="auto-start"> 登入電腦時自動啟動，並留在系統匣</label>
       </section>
+      </div>
       </div>
     </section>
 
@@ -275,17 +284,13 @@
   </main>
 
   <aside class="side" aria-label="播放器與佇列">
-    <section class="card video" id="video" aria-label="YouTube" hidden>
-      <div class="video-now"><span class="thumb"><svg aria-hidden="true"><use href="#i-video"/></svg><img id="video-art" alt="" hidden></span><p><b id="video-title"></b><span id="video-detail" role="status"></span></p></div>
-      <div class="video-tools">
-        <button type="button" class="icon" id="video-previous" aria-label="上一部影片" title="上一部影片"><svg aria-hidden="true"><use href="#i-prev"/></svg></button>
-        <button type="button" class="icon" id="video-toggle" aria-label="播放" title="播放"><svg aria-hidden="true"><use href="#i-play"/></svg></button>
-        <button type="button" class="icon" id="video-next" aria-label="下一部影片" title="下一部影片"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
-        <button type="button" class="icon" id="video-close" aria-label="停止並關閉影片" title="停止並關閉影片"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
-      </div>
-    </section>
+    <div class="rail" id="side-rail" hidden>
+      <button type="button" class="icon side-toggle" id="side-open" aria-label="展開右側欄" title="展開右側欄" aria-controls="device side"><svg aria-hidden="true"><use href="#i-side-open"/></svg></button>
+      <span class="dot" id="rail-dot"></span>
+      <p id="rail-text"></p>
+    </div>
     <section class="card device" id="device" aria-labelledby="model">
-      <div class="card-head"><h2 id="model">播放器</h2><button type="button" class="icon" id="standby" data-act="standby" aria-label="進入待機" title="進入待機"><svg aria-hidden="true"><use href="#i-power"/></svg></button></div>
+      <div class="card-head"><h2 id="model">播放器</h2><button type="button" class="icon side-toggle" id="side-close" aria-label="收合右側欄" title="收合右側欄"><svg aria-hidden="true"><use href="#i-side-close"/></svg></button><button type="button" class="icon" id="standby" data-act="standby" aria-label="進入待機" title="進入待機"><svg aria-hidden="true"><use href="#i-power"/></svg></button></div>
       <div class="photo"><svg aria-hidden="true"><use href="#i-speaker"/></svg><img id="photo" alt="" hidden></div>
       <dl>
         <div><dt>音源</dt><dd><button type="button" id="source" aria-haspopup="menu" aria-expanded="false"><span id="source-name">—</span><svg aria-hidden="true"><use href="#i-down"/></svg></button></dd></div>
@@ -320,10 +325,16 @@
       <button type="button" class="mini-track" id="mini-track" title="回到正在播放"><span class="thumb"><svg aria-hidden="true"><use href="#i-note"/></svg><img id="mini-art" alt="" hidden></span><span><b id="mini-title"></b><i id="mini-artist"></i></span></button>
       <button type="button" class="icon" data-act="previous" aria-label="上一首" title="上一首"><svg aria-hidden="true"><use href="#i-prev"/></svg></button><button type="button" class="icon round" data-act="toggle" aria-label="播放" title="播放"><svg aria-hidden="true"><use href="#i-play"/></svg></button><button type="button" class="icon" data-act="next" aria-label="下一首" title="下一首"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
     </div>
+    <div class="video" id="video" aria-label="YouTube" role="group" hidden>
+      <span class="thumb"><svg aria-hidden="true"><use href="#i-video"/></svg><img id="video-art" alt="" hidden></span>
+      <p class="video-text"><b id="video-title"></b><span id="video-detail" role="status"></span></p>
+      <button type="button" class="link" id="video-volume" hidden>調回 100%</button>
+      <button type="button" class="icon" id="video-previous" aria-label="上一部影片" title="上一部影片"><svg aria-hidden="true"><use href="#i-prev"/></svg></button><button type="button" class="icon round" id="video-toggle" aria-label="播放" title="播放"><svg aria-hidden="true"><use href="#i-play"/></svg></button><button type="button" class="icon" id="video-next" aria-label="下一部影片" title="下一部影片"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
+      <button type="button" id="video-close" title="停止影片，LINN 回到原本的音源">停止影片</button>
+    </div>
     <div class="modes" id="modes">
       <button type="button" class="mode" data-act="shuffle" title="隨機播放"><svg aria-hidden="true"><use href="#i-shuffle"/></svg><span>隨機</span></button>
       <button type="button" class="mode" data-act="repeat" title="重複播放"><svg aria-hidden="true"><use href="#i-repeat"/></svg><span>重複</span></button>
-      <button type="button" class="mode" id="click-action" aria-haspopup="menu" aria-expanded="false" title="點選音樂庫的曲目時要做什麼"><svg aria-hidden="true"><use href="#i-playnext"/></svg><span id="click-action-text"></span><svg aria-hidden="true" class="caret"><use href="#i-down"/></svg></button>
     </div>
   </footer>
 </div>
@@ -434,6 +445,8 @@
 <dialog id="plan" aria-labelledby="plan-title">
   <form id="plan-form">
     <h1 id="plan-title"></h1>
+    <div class="plan-cols">
+    <div class="plan-col">
     <div class="stack"><label for="plan-name">名稱</label><input id="plan-name" maxlength="60" autocomplete="off" required></div>
     <div class="stack"><label for="plan-player">播放器</label><select id="plan-player" required></select></div>
 
@@ -447,6 +460,8 @@
       <div class="stack"><label for="plan-end">結束時間</label><input type="time" id="plan-end" aria-describedby="plan-end-help" required></div>
     </div>
     <p class="help" id="plan-end-help" hidden>結束時間早於開始時間，會在隔天結束。</p>
+    </div>
+    <div class="plan-col">
 
     <fieldset>
       <legend>播放內容</legend>
@@ -474,6 +489,8 @@
       <label class="check"><input type="radio" name="ending" value="standby"> 進入待機</label>
       <p class="help">若當時正在用唱盤、HDMI 等其他音源，就不會打斷。</p>
     </fieldset>
+    </div>
+    </div>
 
     <p class="error" id="plan-error" role="alert"></p>
     <div class="actions">

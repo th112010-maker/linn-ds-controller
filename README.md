@@ -60,6 +60,7 @@ Download the Windows installer (64-bit) from this project's **Releases** page. M
 
 | Version | Highlights |
 | --- | --- |
+| 3.3.0 | The side panel can be hidden; while YouTube plays, its controls and "Stop video" are in the bottom bar, with a warning when the web page's own volume is low; the audio format shows what is actually sent; a clearer address bar; two-column schedule editor |
 | 3.2.2 | Drop-down lists are readable in the Black finish (the options were white on white); new screenshots in the README |
 | 3.2.1 | The mascot Pu and the version number at the bottom left; in the file explorer, a "Full names" button shows long names in full, and the folder pane can be resized by dragging |
 | 3.2.0 | Two finishes inspired by black and silver hi-fi players: Black (brushed metal) and Silver (satin aluminium with a black glass display) |
@@ -103,7 +104,7 @@ The app has these pages:
 
 ![Music Library: browsing the music on a NAS by album](docs/screenshots/en/library.png)
 
-Choose the player at the top right. "On click" at the bottom decides whether clicking a track plays it now, plays it next or adds it to the queue. The app has two finishes inspired by the black and silver hi-fi players: Black (brushed metal, the default) and Silver (bead-blasted satin aluminium with a black glass display for the volume bar). Choose one, or Match system, under Settings › Appearance.
+Choose the player at the top right. "On click", next to the search box in Music Library and on Now Playing, decides whether clicking a track plays it now, plays it next or adds it to the queue. The button at the top right of the player card hides the panel on the right, leaving a narrow strip with the room and source, so Music Library and YouTube get more room; click the strip's button to show the panel again. The app remembers your choice. The app has two finishes inspired by the black and silver hi-fi players: Black (brushed metal, the default) and Silver (bead-blasted satin aluminium with a black glass display for the volume bar). Choose one, or Match system, under Settings › Appearance.
 
 ![The Silver finish](docs/screenshots/en/now-playing-silver.png)
 
@@ -172,10 +173,12 @@ The YouTube page has three tabs at the top:
 
 1. The first time, click "Sign in" at the top right of the website and sign in with your Google account. You only need to sign in once, and Premium members get no ads.
 2. Choose songs, playlists or videos on the website as usual. When playback starts, the app connects the selected LINN first and then plays the sound.
-3. The play button, previous and next, seek and LINN volume at the bottom all control the website, and the music keeps playing when you switch to other pages.
-4. Click ✕ on the video card on the right to stop. LINN returns to its original source, and its queue is unchanged.
+3. The play button, previous and next, seek and LINN volume at the bottom all control the website, and the music keeps playing when you switch to other pages. The volume inside the YouTube page also affects the sound sent to the LINN: when it is below 100% or muted, the bottom bar says so, and "Set to 100%" turns it back up.
+4. Click "Stop video" at the bottom to stop. LINN returns to its original source, and its queue is unchanged.
 
-![A YouTube video playing inside the app, with the sound sent to the LINN in the living room; the video card is at the top right](docs/screenshots/en/youtube-linn.png)
+While the sound is sent, the player panel shows the format actually sent: PCM, 24-bit / 48 kHz. Sending adds no further compression, but YouTube's own audio is lossy.
+
+![A YouTube video playing inside the app, with the sound sent to the LINN in the living room; the video and "Stop video" are in the bottom bar](docs/screenshots/en/youtube-linn.png)
 
 While YouTube plays, the Now Playing page shows it too and the same buttons control it:
 

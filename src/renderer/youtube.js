@@ -214,8 +214,9 @@ takeover.command = (name, args) => {
   return true;
 };
 
-// ---- 右側的播放器 ---------------------------------------------------------
+// ---- 底部的影片列 ---------------------------------------------------------
 
+/** 正在播放頁已經顯示影片與播放鍵時，底部只留狀態與「停止影片」。 */
 function renderVideo() {
   clearTimeout(idle);
   const x = now();
@@ -223,11 +224,17 @@ function renderVideo() {
   if (!x) return;
   if (x.status === 'Paused' && !x.note && state.cast) idle = setTimeout(stopCast, IDLE_MS);
   const d = state.cast && state.devices.find((dev) => dev.udn === state.cast.udn);
+  $('video').classList.toggle('compact', state.view === 'now' && mine(state.devices.find((dev) => dev.udn === state.selected)));
   setText($('video-title'), x.title);
   $('video-title').title = x.title;
   showImage($('video-art'), x.art);
-  setText($('video-detail'), x.note || (state.cast?.connected ? t('聲音送到「{0}」', d?.room || 'LINN')
-      : toLinn() ? t('已暫停，尚未連接 LINN') : t('聲音從這台電腦播放')));
+  // 網站自己的音量也會影響送到 LINN 的聲音，太小聲時提醒並提供一鍵調回。
+  const soft = !play && state.cast?.connected && (x.quiet || x.volume < 0.99);
+  setText($('video-detail'), x.note || (soft ? (x.quiet ? t('網頁已靜音') : t('網頁音量 {0}%', Math.round(x.volume * 100)))
+    : state.cast?.connected ? t('聲音送到「{0}」', d?.room || 'LINN') : toLinn() ? t('已暫停，尚未連接 LINN') : t('聲音從這台電腦播放')));
+  $('video-detail').classList.toggle('warn', Boolean(soft && !x.note));
+  $('video-detail').title = soft ? t('YouTube 網頁裡的音量也會影響送到 LINN 的聲音') : '';
+  $('video-volume').hidden = !soft;
   const going = x.status === 'Playing' || x.status === 'Buffering';
   setIcon($('video-toggle'), going ? 'pause' : 'play');
   setLabel($('video-toggle'), going ? t('暫停') : t('播放'));
@@ -239,6 +246,7 @@ $('video-toggle').onclick = () => (play ? toggle() : site.toggle());
 $('video-next').onclick = () => (play ? step(1) : site.next());
 $('video-previous').onclick = () => (play ? step(-1) : site.previous());
 $('video-close').onclick = () => (play ? close() : site.close());
+$('video-volume').onclick = () => site.fullVolume();
 
 // ---- 合輯 -----------------------------------------------------------------
 
@@ -293,6 +301,7 @@ function editItems(a, fn) {
 
 export function renderYouTube() {
   renderSite();
+  renderVideo(); // 換頁時，底部的影片列要決定顯示完整或精簡
   if (state.view !== 'youtube') return;
   if (opened && !album()) opened = null;
   const a = album();
@@ -456,7 +465,6 @@ for (const b of $('youtube-tabs').children) b.onclick = async () => { await setM
 
 function render() {
   syncMute(); // 聲音的來源可能剛換過
-  renderVideo();
   renderYouTube();
   renderPlayer();
 }

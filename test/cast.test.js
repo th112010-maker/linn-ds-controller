@@ -218,7 +218,8 @@ test('程式內的網站：只留 YouTube 與 Google 登入頁，其他連結不
 test('程式內的網站：網頁回報的播放狀態一律轉成預期的型別', () => {
   assert.equal(readMedia(null), null);
   assert.equal(readMedia('x'), null);
-  assert.deepEqual(readMedia({ title: 'A', artist: 'B', album: '', art: 'https://i.ytimg.com/a.jpg', status: 'Playing', seconds: 3, duration: 9 }), { title: 'A', artist: 'B', album: '', art: 'https://i.ytimg.com/a.jpg', status: 'Playing', seconds: 3, duration: 9 });
-  assert.deepEqual(readMedia({ title: { a: 1 }, art: 'file:///c:/x', status: '<b>', seconds: -1, duration: Infinity }), { title: '[object Object]', artist: '', album: '', art: '', status: 'Paused', seconds: 0, duration: 0 });
+  assert.deepEqual(readMedia({ title: 'A', artist: 'B', album: '', art: 'https://i.ytimg.com/a.jpg', status: 'Playing', seconds: 3, duration: 9 }), { title: 'A', artist: 'B', album: '', art: 'https://i.ytimg.com/a.jpg', status: 'Playing', seconds: 3, duration: 9, volume: 1, quiet: false });
+  assert.deepEqual([readMedia({ volume: 0.6, quiet: true }), readMedia({ volume: 7, quiet: 'yes' })].map((m) => [m.volume, m.quiet]), [[0.6, true], [1, false]]);
+  assert.deepEqual(readMedia({ title: { a: 1 }, art: 'file:///c:/x', status: '<b>', seconds: -1, duration: Infinity }), { title: '[object Object]', artist: '', album: '', art: '', status: 'Paused', seconds: 0, duration: 0, volume: 1, quiet: false });
   assert.equal(readMedia({ title: 'x'.repeat(999) }).title.length, 300);
 });

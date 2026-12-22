@@ -64,6 +64,7 @@ export const site = {
   previous() { tell('previous'); },
   seek(seconds) { tell('seek', seconds); Object.assign(media[active], { seconds, time: Date.now() }); },
   close() { site.pause(); active = ''; if (state.cast) stopCast(); changed(); },
+  fullVolume() { tell('volume'); },
 };
 
 function heard(name, now, onStart) {
@@ -78,7 +79,7 @@ function heard(name, now, onStart) {
     onStart();
     if (connecting) tell('pause'); else if (toLinn() && !onAir(name)) connect();
   }
-  if (!before || !now || ['title', 'artist', 'art', 'status', 'duration'].some((k) => before[k] !== now[k])) changed();
+  if (!before || !now || ['title', 'artist', 'art', 'status', 'duration', 'volume', 'quiet'].some((k) => before[k] !== now[k])) changed();
 }
 
 /** @param fn 狀態改變時更新畫面 @param onStart 網站開始播放時，讓合輯停下來 */
@@ -120,6 +121,16 @@ new ResizeObserver(place).observe(box);
 addEventListener('resize', place);
 document.addEventListener('toggle', place, true);
 
+/** 網域加亮、其餘變淡，登入前容易核對是不是 YouTube 或 Google 的網址。 */
+function showAddress(url) {
+  let u = null;
+  try { u = url && new URL(url); } catch { /* 還沒有網址 */ }
+  $('site-lock').hidden = u?.protocol !== 'https:';
+  setText($('site-host'), u ? u.hostname : '');
+  setText($('site-path'), u ? `${u.pathname === '/' ? '' : u.pathname}${u.search}` : '');
+  $('site-address').title = url || '';
+}
+
 export function renderSite() {
   const name = mode();
   const on = name !== 'albums';
@@ -132,8 +143,7 @@ export function renderSite() {
   box.hidden = !on;
   if (on) {
     const page = pages[name] || {};
-    setText($('site-address'), page.url || '');
-    $('site-address').title = page.url || '';
+    showAddress(page.url);
     $('site-back').disabled = !page.back;
     $('site-forward').disabled = !page.forward;
     box.setAttribute('aria-labelledby', `mode-${name}`);

@@ -19,6 +19,7 @@ function read() {
     title: m.title, artist: m.artist, album: m.album, art: m.artwork?.at(-1)?.src || '',
     status: v.paused || v.ended ? 'Paused' : v.readyState < 3 ? 'Buffering' : 'Playing',
     seconds: v.currentTime, duration: Number.isFinite(v.duration) ? v.duration : 0,
+    volume: Math.round(v.volume * 100) / 100, quiet: v.muted, // 網站自己的音量，送到 LINN 的聲音也會跟著變小
   };
 }
 
@@ -38,10 +39,11 @@ const commands = {
   seek: (seconds) => { const v = video(); if (v) v.currentTime = seconds; },
   next: () => press(KEYS.next),
   previous: () => press(KEYS.previous),
+  volume: () => { const v = video(); if (v) { v.muted = false; v.volume = 1; } },
 };
 
 if (KEYS) {
   ipcRenderer.on('command', (_e, name, value) => { if (Object.hasOwn(commands, name)) commands[name](value); });
-  for (const type of ['play', 'playing', 'pause', 'waiting', 'seeked', 'ended']) document.addEventListener(type, report, true);
+  for (const type of ['play', 'playing', 'pause', 'waiting', 'seeked', 'ended', 'volumechange']) document.addEventListener(type, report, true);
   setInterval(report, 500);
 }

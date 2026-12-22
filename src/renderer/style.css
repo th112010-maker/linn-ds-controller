@@ -53,6 +53,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 .primary:hover:not(:disabled) { background: color-mix(in oklab, var(--accent), var(--text) 18%); }
 .danger { color: var(--danger); border-color: currentColor; }
+.danger:hover:not(:disabled) { background: var(--danger); border-color: var(--danger); color: var(--card); }
 .link { background: none; border: 0; padding: 2px 4px; min-height: 26px; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
 .icon { background: none; border-color: transparent; padding: 0; width: 36px; min-height: 36px; display: grid; place-items: center; flex: none; }
 .icon[aria-pressed="true"], .mode[aria-pressed="true"] { color: var(--accent); position: relative; }
@@ -101,6 +102,8 @@ input[type="range"]:disabled::-webkit-slider-thumb { visibility: hidden; }
   grid-template: "nav main side" minmax(0, 1fr) "nav dock dock" 76px / 208px minmax(0, 1fr) 336px;
   background: radial-gradient(ellipse 60% 55% at 48% 0%, var(--glow), transparent);
 }
+/* 右側欄收合成窄條（見 player.js 的 renderSide） */
+.app.side-closed { grid-template-columns: 208px minmax(0, 1fr) 56px; }
 main { grid-area: main; min-width: 0; min-height: 0; }
 .nav { grid-area: nav; display: flex; flex-direction: column; gap: 2px; padding: 18px 0; background: var(--card); border-right: 1px solid var(--line); overflow-y: auto; }
 .nav button { display: flex; align-items: center; gap: 20px; min-height: 48px; padding: 0 22px 0 25px; border: 0; border-left: 3px solid transparent; border-radius: 0; background: none; color: var(--dim); text-align: left; font-size: 15px; }
@@ -235,7 +238,12 @@ progress::-webkit-progress-value { background: var(--accent); }
 .site-bar { flex: none; display: flex; align-items: center; gap: 12px; padding: 0 18px; border-bottom: 1px solid var(--line); }
 .site-bar .tabs { flex: 0 1 auto; }
 .site-tools { flex: 1; min-width: 0; display: flex; align-items: center; gap: 2px; justify-content: flex-end; }
-.site-tools p { flex: 0 1 auto; min-width: 50px; margin-left: 8px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.site-tools p { flex: 0 1 auto; min-width: 50px; margin-left: 8px; font-size: 13px; overflow: hidden; white-space: nowrap; }
+.address { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: 6px; background: light-dark(rgb(0 0 0 / 0.05), rgb(0 0 0 / 0.35)); }
+.address:empty, .address:has(#site-host:empty) { display: none; }
+.address svg { width: 15px; height: 15px; color: var(--ok); }
+#site-host { flex: none; font-weight: 600; }
+#site-path { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--dim); }
 .site { flex: 1; min-height: 0; padding: 10px 28px; }
 .site:focus-visible { outline-offset: -2px; }
 .albums { flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -364,18 +372,15 @@ body:has(#site:not([hidden])) #toasts { width: 280px; right: 10px; } /* 不能�
 /* ---- 右側 ---- */
 .side { grid-area: side; display: flex; flex-direction: column; gap: 12px; padding: 12px 12px 12px 0; min-height: 0; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
-.video { flex: none; }
-.video-now { display: flex; gap: 12px; align-items: center; padding: 12px 14px 0; }
-.video-now .thumb { flex: none; width: 96px; height: 54px; }
-.video-now p { min-width: 0; }
-.video-now b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-weight: 600; line-height: 1.3; }
-.video-now p span { display: block; color: var(--dim); font-size: 13px; min-height: 1.45em; }
-.video-tools { display: flex; gap: 4px; padding: 2px 8px 6px; }
-#video-close { margin-left: auto; }
+.side-closed .side { padding: 12px 0; border-left: 1px solid var(--line); }
+.side-closed .side > .card { display: none; }
+.rail { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+#rail-text { min-height: 0; writing-mode: vertical-rl; color: var(--dim); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-platform="android"] .side-toggle { display: none; }
 .card-head { display: flex; align-items: center; gap: 8px; padding: 10px 10px 8px 16px; }
 .card-head h2 { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .device { flex: none; padding-bottom: 12px; }
-.device .card-head { justify-content: space-between; }
+.device .card-head h2 { flex: 1; min-width: 0; }
 #standby[aria-pressed="true"] { color: var(--ok); }
 #standby[aria-pressed="true"]::after { display: none; }
 .photo { --tall: clamp(70px, 14vh, 124px); margin: 0 16px 8px; height: var(--tall); display: grid; place-items: center; color: var(--edge); border-radius: 6px; background: radial-gradient(ellipse 62% 70% at 50% 46%, light-dark(#eef0f4, #4b505a), transparent); }
@@ -415,11 +420,22 @@ body:has(#site:not([hidden])) #toasts { width: 280px; right: 10px; } /* 不能�
 .mini-track b, .mini-track i { display: block; font-style: normal; font-weight: 400; overflow: hidden; text-overflow: ellipsis; }
 .mini-track i { color: var(--dim); font-size: 13px; }
 .round { border: 1px solid var(--edge); border-radius: 50%; width: 42px; height: 42px; }
+.video { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 0 1 520px; }
+.video .thumb { flex: none; width: 64px; height: 36px; margin-right: 8px; }
+.video-text { flex: 1; min-width: 0; }
+.video-text b, .video-text span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.video-text b { font-weight: 400; }
+.video-text span { color: var(--dim); font-size: 13px; }
+.video-text .warn { color: var(--accent); }
+#video-volume { flex: none; color: var(--accent); }
+#video-close { flex: none; margin-left: 8px; }
+/* 正在播放頁已經有影片與播放鍵，只留狀態與「停止影片」 */
+.video.compact { flex-basis: auto; }
+.video.compact :is(.thumb, #video-title, #video-previous, #video-toggle, #video-next) { display: none; }
 .modes { display: flex; align-items: center; gap: 4px; flex: none; }
 .mode { display: flex; align-items: center; gap: 9px; border-color: transparent; background: none; padding: 6px 10px; min-height: 38px; }
 .mode .caret { width: 14px; height: 14px; }
-#click-action { margin-left: 18px; position: relative; }
-#click-action::before { content: ""; position: absolute; left: -12px; border-left: 1px solid var(--line); height: 28px; }
+.click-action { flex: none; border-color: var(--line); }
 
 /* ---- 控制、系統 ---- */
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
@@ -434,6 +450,14 @@ body:has(#site:not([hidden])) #toasts { width: 280px; right: 10px; } /* 不能�
 .devices p { color: var(--dim); font-size: 13px; overflow-wrap: anywhere; }
 
 /* ---- 排程 ---- */
+/* 寬的時候，不播放的日期與執行設定放在清單右邊，不會被擠到下面看不到 */
+#view-schedule { container: schedule / inline-size; }
+.plan-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 32px; align-content: start; }
+@container schedule (min-width: 920px) {
+  .plan-layout { grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); }
+  .plan-side .block:first-child { padding-top: 0; }
+}
+.plan-delete { margin-left: auto; }
 .plans { max-width: 860px; display: grid; gap: 10px; margin-bottom: 14px; }
 .plan-item { border: 1px solid var(--line); border-radius: 10px; background: var(--card); padding: 14px 16px; display: grid; gap: 2px; }
 .plan-item.off > :not(.plan-head, .plan-tools) { color: var(--dim); }
@@ -474,6 +498,11 @@ dialog form { display: grid; gap: 16px; }
 #settings[open], #plan[open] { display: flex; }
 #settings form, #plan form { flex: 1; min-width: 0; overflow-y: auto; padding: 22px 24px 0; }
 #settings .actions, #plan .actions { position: sticky; bottom: 0; background: var(--card); border-top: 1px solid var(--line); margin: 0 -24px; padding: 14px 24px; }
+/* 編輯排程分成兩欄：左邊何時、在哪，右邊播什麼、怎麼結束 */
+#plan { width: min(880px, calc(100vw - 40px)); }
+.plan-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 32px; }
+.plan-col { display: grid; gap: 16px; align-content: start; min-width: 0; }
+#plan-form.more .actions { box-shadow: 0 -14px 18px -10px rgb(0 0 0 / 0.55); }
 .actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .actions #version { flex: 1; }
 fieldset { border: 0; display: grid; gap: 8px; min-width: 0; }
@@ -503,13 +532,18 @@ summary { cursor: pointer; }
 /* ---- 較小的視窗 ---- */
 @media (max-width: 1460px) {
   /* 底部多了播放控制時，把空間留給音量滑桿。 */
-  .dock:has(#mini:not([hidden])) :is(.modes [data-act] span, #limit) { display: none; }
+  .dock:has(:is(#mini, #video):not([hidden])) :is(.modes [data-act] span, #limit) { display: none; }
 }
 @media (max-width: 1340px) {
   .browse-head .search { flex-basis: 150px; }
+  .browse-head .click-action span { display: none; } /* 讓位置給分頁 */
+}
+@media (max-width: 900px) {
+  .plan-cols { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 1240px) {
   .app { grid-template-columns: 64px minmax(0, 1fr) 300px; }
+  .app.side-closed { grid-template-columns: 64px minmax(0, 1fr) 56px; }
   .nav button { padding: 0 3px 0 0; justify-content: center; }
   .nav button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .nav hr { width: auto; margin: 10px 14px; }
@@ -526,13 +560,12 @@ summary { cursor: pointer; }
   .browse-head [role="tab"] { padding-inline: 7px; font-size: 14px; }
   .browse-head [role="tab"][aria-selected="true"]::after { inset-inline: 7px; }
   .dock { gap: 14px; }
-  .dock:has(#mini:not([hidden])) #db { display: none; }
-  .dock:has(#mini:not([hidden])) .level { min-width: 50px; }
-  .dock:has(#mini:not([hidden])) .volume { min-width: 270px; }
+  .dock:has(:is(#mini, #video):not([hidden])) #db { display: none; }
+  .dock:has(:is(#mini, #video):not([hidden])) .level { min-width: 50px; }
+  .dock:has(:is(#mini, #video):not([hidden])) .volume { min-width: 270px; }
 }
 @media (max-height: 760px) {
   .photo { display: none; }
-  .side:has(.video:not([hidden])) .device dl:first-of-type div:nth-child(n + 3) { display: none; } /* 把位置讓給佇列 */
   .nav button { min-height: 42px; }
   .nav-foot { padding-top: 12px; }
   .nav-foot .mascot { width: 60px; height: 60px; }

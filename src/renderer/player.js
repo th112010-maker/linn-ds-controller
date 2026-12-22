@@ -18,9 +18,10 @@ export function renderPlayer() {
   $('hero').hidden = !d;
   $('welcome').hidden = Boolean(d);
   $('browse').hidden = !d;
-  $('mini').hidden = !d || state.view === 'now';
+  $('mini').hidden = !d || state.view === 'now' || !$('video').hidden; // 播影片時底部改顯示影片
   $('modes').hidden = !d;
   renderDevice(d);
+  renderRail(d);
   renderControl(d);
   renderVolume(d);
 
@@ -110,8 +111,12 @@ function onlineSince(udn) {
   return firstOnline.get(udn);
 }
 
+// 從這台電腦送出的聲音（見 core/songcast.js、core/caster.js）；播放器回報的可能是上一首的格式。
+const SENT = { codec: 'PCM', lossless: true, sampleRate: 48000, bitDepth: 24, bitRate: 48000 * 24 * 2 };
+
 function renderDevice(d) {
-  const f = d?.online && !d.standby && d.format.codec ? d.format : null;
+  const sent = castingTo(d) && d.online && !d.standby;
+  const f = sent ? SENT : d?.online && !d.standby && d.format.codec ? d.format : null;
   const lossyDepth = f && !f.lossless; // 壓縮格式回報的位元深度是解碼後的值，顯示出來會誤導
   setText($('model'), d ? d.modelName || d.name : t('播放器'));
   setText($('room'), d?.room || '—');
@@ -124,6 +129,7 @@ function renderDevice(d) {
   $('source').disabled = !d?.online;
   setText($('f-format'), f?.sampleRate ? `${f.bitDepth && !lossyDepth ? `${f.bitDepth} bit / ` : ''}${f.sampleRate / 1000} kHz` : '—');
   setText($('f-codec'), f ? (f.lossless ? t('{0}（無損）', f.codec) : f.codec) : '—');
+  $('f-codec').title = sent ? t('由這台電腦送出，傳送時不再壓縮。YouTube 的聲音本身是有損壓縮。') : '';
   setText($('f-rate'), f?.bitRate ? `${Math.round(f.bitRate / 1000).toLocaleString()} kbps` : '—');
   setText($('f-firmware'), d?.firmware.version ? (d.firmware.latest ? t('{0}（最新版）', d.firmware.version) : d.firmware.version) : '—');
   setText($('f-link'), !d ? '—' : d.online ? t('已連線 {0}', d.host) : t('離線'));
@@ -268,12 +274,43 @@ $('mute').onclick = () => command('setMute', !current().volume.mute);
 $('vol-down').onclick = () => command('stepVolume', -1);
 $('vol-up').onclick = () => command('stepVolume', 1);
 
+// 音樂庫與正在播放的瀏覽列各有一個按鈕，設定是同一個。
 const CLICK_TEXT = { now: t('立即播放'), next: t('排在下一首'), end: t('加到佇列最後') };
-export function renderClickAction() { setText($('click-action-text'), t('點選：{0}', CLICK_TEXT[state.settings.clickAction])); }
-$('click-action').onclick = () => openMenu($('click-action'), Object.entries(CLICK_TEXT).map(([key, text]) => ({
-  text, checked: key === state.settings.clickAction,
-  onclick: async () => { state.settings = await api.saveSettings({ clickAction: key }); renderClickAction(); },
-})));
+const clickButtons = document.querySelectorAll('.click-action');
+export function renderClickAction() {
+  const text = t('點選：{0}', CLICK_TEXT[state.settings.clickAction]);
+  for (const b of clickButtons) { setText(b.querySelector('span'), text); b.title = text; } // 窄視窗只剩圖示時看提示
+}
+for (const b of clickButtons) {
+  b.onclick = () => openMenu(b, Object.entries(CLICK_TEXT).map(([key, text]) => ({
+    text, checked: key === state.settings.clickAction,
+    onclick: async () => { state.settings = await api.saveSettings({ clickAction: key }); renderClickAction(); },
+  })));
+}
+
+// ---- 右側欄收合 -----------------------------------------------------------
+
+/** 收合時只留一條窄邊，顯示播放器的名稱與音源，讓出寬度給音樂庫與 YouTube。 */
+export function renderSide() {
+  const closed = state.platform !== 'android' && state.settings.sidePanel === 'closed';
+  document.querySelector('.app').classList.toggle('side-closed', closed);
+  $('side-rail').hidden = !closed;
+}
+function renderRail(d) {
+  $('rail-dot').classList.toggle('on', Boolean(d?.online));
+  const source = d?.sources[d.sourceIndex];
+  const text = d ? [d.room, d.standby ? t('待機') : castingTo(d) ? 'YouTube' : source?.name].filter(Boolean).join(' · ') : '';
+  setText($('rail-text'), text);
+  $('side-rail').title = text;
+}
+async function setSide(sidePanel, focus) {
+  const saved = await api.saveSettings({ sidePanel }).catch(() => null);
+  if (saved) state.settings = saved;
+  renderSide();
+  $(focus).focus();
+}
+$('side-close').onclick = () => setSide('closed', 'side-open');
+$('side-open').onclick = () => setSide('open', 'side-close');
 
 // 滑桿：拖曳期間以使用者的值為準；放開後保留片刻，等播放器回報新狀態。
 function slider(input, { onInput, onCommit }) {

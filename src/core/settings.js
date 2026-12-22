@@ -23,6 +23,7 @@ const DEFAULTS = {
   folderView: 'grid', // 音樂庫「資料夾」的檢視：grid 縮圖、list 檔案管理員
   folderNames: 'short', // 檔案管理員的名稱：short 過長的截短成一行、full 換行顯示完整名稱
   treeWidth: 0, // 檔案管理員左側資料夾樹的寬度（像素）；0 表示依視窗大小自動決定
+  sidePanel: 'open', // 右側的播放器與佇列：open 展開、closed 收成窄條，讓出寬度給音樂庫與 YouTube
   selected: '',
   known: [], // [{ udn, location, kind }]
   schedules: [],
@@ -66,6 +67,7 @@ const CHECK = {
   folderView: (v) => (v === 'list' ? 'list' : 'grid'),
   folderNames: (v) => (v === 'full' ? 'full' : 'short'),
   treeWidth: (v) => { const n = Math.round(Number(v)); return n >= 160 && n <= 640 ? n : 0; },
+  sidePanel: (v) => (v === 'closed' ? 'closed' : 'open'),
   selected: String,
   schedules: (v) => v.map(normalizeSchedule),
   skipDates: normalizeSkip,

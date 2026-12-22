@@ -52,7 +52,7 @@ export function renderSchedules() {
       el('div', { class: 'plan-tools' },
         button(t('編輯'), 'edit', () => openPlan(s)),
         button(t('立即試播'), 'run', () => tryPlan(s)),
-        button(t('刪除'), 'delete', () => deletePlan(s))));
+        Object.assign(button(t('刪除'), 'delete', () => deletePlan(s)), { className: 'danger plan-delete' })));
   }));
   $('plan-hint').hidden = items.length > 0;
 
@@ -120,7 +120,17 @@ function openPlan(s) {
   syncPlan();
   loadPresets();
   $('plan').showModal();
+  $('plan-form').scrollTop = 0;
+  shadeActions();
 }
+
+/** 下面還有內容沒看到時，按鈕列上緣加陰影，看得出可以往下捲。 */
+function shadeActions() {
+  const f = $('plan-form');
+  f.classList.toggle('more', f.scrollHeight - f.scrollTop - f.clientHeight > 2);
+}
+$('plan-form').addEventListener('scroll', shadeActions, { passive: true });
+new ResizeObserver(shadeActions).observe($('plan-form'));
 
 /** 只顯示和目前選擇有關的欄位。 */
 function syncPlan() {
@@ -133,6 +143,7 @@ function syncPlan() {
   $('plan-volume').max = d?.volume?.limit ?? 100;
   $('plan-volume').disabled = !$('plan-volume-on').checked || $('plan-volume-row').hidden;
   if (!$('plan-volume').disabled && !$('plan-volume').value) $('plan-volume').value = d?.volume?.value ?? 30;
+  shadeActions(); // 顯示或藏起欄位後，內容的高度變了
 }
 
 async function loadPresets() {
