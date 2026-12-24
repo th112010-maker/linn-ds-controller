@@ -60,6 +60,7 @@ Download the Windows installer (64-bit) from this project's **Releases** page. M
 
 | Version | Highlights |
 | --- | --- |
+| 3.4.0 | Control playback with the keyboard's media keys; drag tracks to reorder the queue, including the one that is playing; save queues and load them again; a notice when only part of a very large folder was added; quick moves in the queue no longer fail when the player is on another subnet |
 | 3.3.2 | Visual fixes: no more vertical line in the brushed metal of the Black finish; easier-to-read decibels in the Silver finish; shuffle and repeat appear only once on Now Playing; the search hint and the "On click" button in Music Library always fit; new screenshots in the README |
 | 3.3.1 | On Now Playing, all the browse tabs up to Pins stay visible at every window width, with the side panel open or hidden |
 | 3.3.0 | The side panel can be hidden; while YouTube plays, its controls and "Stop video" are in the bottom bar, with a warning when the web page's own volume is low; the audio format shows what is actually sent; a clearer address bar; two-column schedule editor |
@@ -110,6 +111,8 @@ The app has these pages:
 Choose the player at the top right. "On click", next to the search box in Music Library and on Now Playing, decides whether clicking a track plays it now, plays it next or adds it to the queue. The button at the top right of the player card hides the panel on the right, leaving a narrow strip with the room and source, so Music Library and YouTube get more room; click the strip's button to show the panel again. The app remembers your choice. The app has two finishes inspired by the black and silver hi-fi players: Black (brushed metal, the default) and Silver (bead-blasted satin aluminium with a black glass display for the volume bar). Choose one, or Match system, under Settings › Appearance.
 
 **Changing the order**: drag a track by the handle on its left. An orange line shows where it will go, and Esc cancels. This also works in the queue on the right. Without a mouse, use "Move up" and "Move down" on each track. On players whose firmware has the older queue service (such as the Majik DSM we tested), the track that is playing can move up to 50 places at a time.
+
+![The Queue page: drag handles on the left of each track, and the buttons for saving and loading queues](docs/screenshots/en/queue.png)
 
 **Saving a queue**: on the Queue page, choose "Save queue" and give it a name. Saving again under the same name updates it. "Saved queues" lets you play one (it replaces the current queue), add it to the end, rename it or delete it. Queues are saved on this computer. They store where each track is, not the music files, so an old queue may stop working if your music server changes its address or rebuilds its library. TIDAL and Qobuz tracks added from the Linn App are saved too, but playing them again hasn't been tested on a real player yet.
 
