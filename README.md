@@ -60,6 +60,7 @@ Download the Windows installer (64-bit) from this project's **Releases** page. M
 
 | Version | Highlights |
 | --- | --- |
+| 3.3.2 | Visual fixes: no more vertical line in the brushed metal of the Black finish; easier-to-read decibels in the Silver finish; shuffle and repeat appear only once on Now Playing; the search hint and the "On click" button in Music Library always fit; new screenshots in the README |
 | 3.3.1 | On Now Playing, all the browse tabs up to Pins stay visible at every window width, with the side panel open or hidden |
 | 3.3.0 | The side panel can be hidden; while YouTube plays, its controls and "Stop video" are in the bottom bar, with a warning when the web page's own volume is low; the audio format shows what is actually sent; a clearer address bar; two-column schedule editor |
 | 3.2.2 | Drop-down lists are readable in the Black finish (the options were white on white); new screenshots in the README |
