@@ -19,7 +19,7 @@ export function renderPlayer() {
   $('welcome').hidden = Boolean(d);
   $('browse').hidden = !d;
   $('mini').hidden = !d || state.view === 'now' || !$('video').hidden; // 播影片時底部改顯示影片
-  $('modes').hidden = !d;
+  $('modes').hidden = !d || state.view === 'now'; // 正在播放頁的播放鍵旁邊已經有隨機與重複
   renderDevice(d);
   renderRail(d);
   renderControl(d);

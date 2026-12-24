@@ -328,6 +328,13 @@ body:has(#site:not([hidden])) #toasts { width: 280px; right: 10px; } /* 不能�
   .files .f-album { display: none; }
   .files .f-artist { width: 26%; }
 }
+/* 標題列放不下時，「點選」只留圖示（文字在提示裡），才不會貼到右側欄；手機會換行，不用縮 */
+@container library (max-width: 820px) {
+  [data-platform="desktop"] .view-head .click-action span { display: none; }
+}
+@container library (max-width: 640px) {
+  [data-platform="desktop"] #server { min-width: 100px; } /* 伺服器名稱很長時，由選單讓出空間 */
+}
 @container library (max-width: 860px) {
   .tree { --tree-auto: 200px; }
 }

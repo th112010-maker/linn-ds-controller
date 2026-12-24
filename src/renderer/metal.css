@@ -31,9 +31,10 @@
   /* 凹槽（輸入框、滑桿軌道） */
   --groove: light-dark(#c9cdd2, #070809);
 
-  /* 髮絲紋：水平拉長的雜訊，亮紋與暗紋各一層 */
-  --brush: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='320'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.003 0.75' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.11 -0.03'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23a)'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='560' height='280'%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.004 0.9' numOctaves='2' seed='19' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.35 -0.12'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E");
+  /* 髮絲紋：水平拉長的雜訊，亮紋與暗紋各一層。
+   * 濾鏡範圍要和圖磚一樣大：預設會往外多 10%，紋路就照放大後的範圍接合，圖磚重複時會出現直線接縫。 */
+  --brush: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='320'%3E%3Cfilter id='a' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.003 0.75' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.11 -0.03'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23a)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='560' height='280'%3E%3Cfilter id='b' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.004 0.9' numOctaves='2' seed='19' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.35 -0.12'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E");
 }
 /* ---- 機身：整個背景是一塊拉絲鋁板，上方受光 ---- */
 body { background: var(--bg); }
@@ -181,8 +182,8 @@ input[type="range"]::-webkit-slider-thumb {
   --metal-edge: #9a9fa5;
   --groove: #b4b8bd;
   /* 噴砂紋：很細、沒有方向的顆粒，亮點與暗點各一層 */
-  --brush: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.55 -0.22'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23a)'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='1' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.1 0 0 0 0 0.11 0 0 0 0 0.13 0 0 0 0.35 -0.14'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E");
+  --brush: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='a' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.55 -0.22'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23a)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='b' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='1' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.1 0 0 0 0 0.11 0 0 0 0 0.13 0 0 0 0.35 -0.14'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E");
   /* 拋光倒角：一條亮線、下面一條淡淡的反光 */
   --chamfer: inset 0 1px 0 #fff, inset 0 2px 0 rgb(255 255 255 / 0.35);
 }
@@ -257,10 +258,10 @@ input[type="range"]::-webkit-slider-thumb {
   color: #f2f3f5;
   background:
     linear-gradient(180deg, rgb(255 255 255 / 0.10), rgb(255 255 255 / 0) 40%),
-    linear-gradient(100deg, #6a6d72 0%, #3c3e42 28%, #141517 58%, #030304 85%, #000 100%);
+    linear-gradient(100deg, #5a5d62 0%, #3c3e42 28%, #141517 58%, #030304 85%, #000 100%);
   border-color: #000;
   box-shadow: 0 -1px 0 #9ca1a7, 0 -2px 0 #fff, inset 0 1px 0 rgb(255 255 255 / 0.18);
-  --dim: #b7bbc1;
+  --dim: #cfd2d6; /* 左端底色最亮，分貝值在那裡也要有 4.5:1 以上 */
   --line: rgb(255 255 255 / 0.18);
 }
 /* 顯示窗上沒有按鍵外框：只留圖示與文字，「點選」選單留一條淡淡的框 */

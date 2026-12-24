@@ -113,7 +113,6 @@
   "目前位置": "Current location",
   "搜尋…": "Search…",
   "搜尋曲名、演出者或專輯": "Search by title, artist or album",
-  "搜尋曲名、演出者、專輯": "Search titles, artists, albums",
   "「{0}」的搜尋結果": "Results for “{0}”",
   "「{1}」的搜尋結果（{0} 首）": ["Results for “{1}” ({0} track)", "Results for “{1}” ({0} tracks)"],
   "搜尋中…第一次搜尋可能要先讀取整份曲目清單，曲目多時會久一點。": "Searching… The first search may need to read the full track list, which takes longer for large libraries.",
