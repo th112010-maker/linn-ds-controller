@@ -97,7 +97,7 @@ async function enqueue(item, mode) {
   const r = await run(api.enqueue(d.udn, catalog.server, [item], mode));
   if (!r) return;
   const where = { now: t('正在「{0}」播放', d.room), next: t('已排在下一首'), end: t('已加到佇列最後') }[mode];
-  toast(r.added < r.total ? t('佇列已滿，只加入了 {0} 首', r.added) : r.total > 1 ? t('{1}，共 {0} 首', r.total, where) : where);
+  toast(r.added < r.total ? t('佇列已滿，只加入了 {0} 首', r.added) : r.limited ? t('內容太多，只讀取了一部分，加入了 {0} 首', r.added) : r.total > 1 ? t('{1}，共 {0} 首', r.total, where) : where);
 }
 
 const enqueueMenu = (item) => [

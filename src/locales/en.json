@@ -93,6 +93,7 @@
   "已加到佇列最後": "Added to queue",
   "{1}，共 {0} 首": ["{1} ({0} track)", "{1} ({0} tracks)"],
   "佇列已滿，只加入了 {0} 首": ["The queue is full. Only {0} track was added", "The queue is full. Only {0} tracks were added"],
+  "內容太多，只讀取了一部分，加入了 {0} 首": ["There is too much to add at once, so only part of it was read. {0} track was added", "There is too much to add at once, so only part of it was read. {0} tracks were added"],
   "請先選擇播放器": "Select a player first",
   "播放「{0}」": "Play “{0}”",
   "「{0}」的更多動作": "More actions for “{0}”",

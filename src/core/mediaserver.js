@@ -3,7 +3,8 @@ const { soap } = require('./upnp');
 const { parseDidl } = require('./didl');
 
 const CDS = 'schemas-upnp-org/ContentDirectory';
-const FOLDER_LIMIT = 500;
+const FOLDER_LIMIT = 500; // 一次加入的曲目上限
+const SUBFOLDER_LIMIT = 60; // 一次最多讀幾個資料夾
 const INDEX_TTL = 10 * 60 * 1000;
 const INDEX_LIMITS = { tracks: 30000, folders: 3000, depth: 8 };
 
@@ -45,27 +46,35 @@ class MediaServer {
     return { items, returned: Number(out.NumberReturned) || items.length, total: Number(out.TotalMatches) || items.length };
   }
 
-  /** 收集資料夾內可播放的曲目，包含子資料夾（例如演出者底下的各張專輯）；同一個檔案只收一次。 */
+  /**
+   * 收集資料夾內可播放的曲目，包含子資料夾（例如演出者底下的各張專輯）；同一個檔案只收一次。
+   * 回傳中的 limited 表示內容太多，只讀取了一部分。
+   */
   async tracksIn(id) {
     const tracks = new Map();
     const visited = new Set();
+    let limited = false;
     const collect = async (folder, depth) => {
-      if (visited.has(folder) || visited.size >= 60) return;
+      if (limited || visited.has(folder)) return;
+      if (depth < 0 || visited.size >= SUBFOLDER_LIMIT) { limited = true; return; }
       visited.add(folder);
       const folders = [];
-      for (let start = 0; tracks.size < FOLDER_LIMIT;) {
+      for (let start = 0; ;) {
         const page = await this.browse(folder, start, 200);
         for (const i of page.items) {
           if (i.isContainer) folders.push(i.id);
-          else if (i.playable && !tracks.has(i.uri)) tracks.set(i.uri, i);
+          else if (i.playable && !tracks.has(i.uri)) {
+            if (tracks.size >= FOLDER_LIMIT) { limited = true; return; }
+            tracks.set(i.uri, i);
+          }
         }
         start += page.returned;
         if (!page.returned || start >= page.total) break;
       }
-      if (depth > 0) for (const f of folders) if (tracks.size < FOLDER_LIMIT) await collect(f, depth - 1);
+      for (const f of folders) await collect(f, depth - 1);
     };
     await collect(id, 3);
-    return [...tracks.values()].slice(0, FOLDER_LIMIT);
+    return { tracks: [...tracks.values()], limited };
   }
 
   // ---- 分類 ---------------------------------------------------------------

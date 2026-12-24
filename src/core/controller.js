@@ -268,12 +268,15 @@ class Controller extends EventEmitter {
   async enqueue(deviceUdn, serverUdn, items, mode) {
     const device = this.device(deviceUdn);
     const tracks = [];
+    let limited = false;
     for (const item of items) {
-      if (item.isContainer) tracks.push(...await this.server(serverUdn).tracksIn(item.id));
-      else tracks.push(item);
+      if (!item.isContainer) { tracks.push(item); continue; }
+      const found = await this.server(serverUdn).tracksIn(item.id);
+      tracks.push(...found.tracks);
+      limited ||= found.limited;
     }
     if (!tracks.length) throw fail('這個資料夾裡沒有可直接播放的曲目');
-    return device.addTracks(tracks, mode);
+    return { ...await device.addTracks(tracks, mode), limited };
   }
 }
 

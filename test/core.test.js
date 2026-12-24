@@ -284,7 +284,7 @@ test('音樂庫:瀏覽、搜尋、加入佇列', async (t) => {
   assert.equal((await s.search('沒有')).items.length, 0);
 
   const put = (items, mode) => c.enqueue(d.udn, 'mock-server-1', items, mode);
-  assert.deepEqual(await put([{ isContainer: true, id: 'a1' }], 'end'), { added: 3, total: 3 });
+  assert.deepEqual(await put([{ isContainer: true, id: 'a1' }], 'end'), { added: 3, total: 3, limited: false });
   assert.equal(d.tracks.length, 6);
   assert.equal(d.tracks[3].uri, `http://127.0.0.1:${srv.port}/t/1.flac`);
   assert.match(d.tracks[3].metadata, /^<DIDL-Lite [^>]*xmlns:dc=.*曲目 1.*<\/DIDL-Lite>$/s);
@@ -322,9 +322,36 @@ test('音樂庫分類：找出演出者、專輯等資料夾，並取得封面�
   await server.categories();
   assert.equal(s.calls.length, before, '短時間內不重複讀取');
 
-  const tracks = await server.tracksIn(bach.id);
+  const { tracks, limited } = await server.tracksIn(bach.id);
+  assert.equal(limited, false);
   assert.equal(tracks.length, 11, '演出者底下兩張專輯的曲目');
-  assert.equal(new Set((await server.tracksIn('music')).map((x) => x.uri)).size, (await server.tracksIn('music')).length, '同一個檔案只收一次');
+  const all = (await server.tracksIn('music')).tracks;
+  assert.equal(new Set(all.map((x) => x.uri)).size, all.length, '同一個檔案只收一次');
+});
+
+test('加入大型資料夾：超過上限時會標示只讀取了一部分', async () => {
+  const track = (n) => ({ id: `t${n}`, uri: `http://nas/${n}.flac`, playable: true });
+  const songs = (from, count) => Array.from({ length: count }, (_, i) => track(from + i));
+  const box = (id) => ({ id, isContainer: true });
+  const read = async (tree) => {
+    const server = new MediaServer({});
+    server.browse = async (id, start, count) => {
+      const items = tree[id].slice(start, start + count);
+      return { items, returned: items.length, total: tree[id].length };
+    };
+    const { tracks, limited } = await server.tracksIn('root');
+    return [tracks.length, limited];
+  };
+  assert.deepEqual(await read({ root: songs(0, 500) }), [500, false], '剛好 500 首不算超過');
+  assert.deepEqual(await read({ root: songs(0, 501) }), [500, true]);
+  assert.deepEqual(await read({ root: [box('a'), box('b')], a: songs(0, 500), b: songs(500, 1) }), [500, true], '第 501 首在下一張專輯');
+  assert.deepEqual(await read({ root: [box('a'), box('b')], a: songs(0, 500), b: songs(0, 9) }), [500, false], '重複的檔案不算');
+
+  const albums = (n) => ({ root: Array.from({ length: n }, (_, i) => box(`d${i}`)), ...Object.fromEntries(Array.from({ length: n }, (_, i) => [`d${i}`, [track(i)]])) });
+  assert.deepEqual(await read(albums(59)), [59, false]);
+  assert.deepEqual(await read(albums(60)), [59, true], '子資料夾太多');
+  assert.deepEqual(await read({ root: [box('a')], a: [box('b')], b: [box('c')], c: [track(1)] }), [1, false]);
+  assert.deepEqual(await read({ root: [box('a')], a: [box('b')], b: [box('c')], c: [track(1), box('d')], d: [track(2)] }), [1, true], '層數太多');
 });
 
 test('沒有分類資料夾的伺服器：只能用資料夾瀏覽', async (t) => {
