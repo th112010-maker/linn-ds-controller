@@ -2,12 +2,13 @@
 import { $, el, fillRows, openMenu, run, setText } from './ui.js';
 import { t, language } from './i18n.js';
 import { api, state, lists, current, statusOf } from './state.js';
-import { renderPlayer, renderTime, renderQueue, markQueue, renderClickAction, renderSide, resetPlayer } from './player.js';
+import { renderPlayer, renderTime, renderQueue, markQueue, renderClickAction, renderSide, resetPlayer, pressMediaKey, onMoved } from './player.js';
 import { renderServers, playerChanged, localListChanged, markRadio, onShowView } from './library.js';
 import { renderSchedules } from './schedule.js';
 import { castChanged } from './cast.js';
 import { checkCast, renderYouTube } from './youtube.js';
 import { renderUpdate } from './update.js';
+import './queues.js';
 
 // ---- 導覽 -----------------------------------------------------------------
 
@@ -27,6 +28,7 @@ function showView(view) {
   renderYouTube();
 }
 onShowView(showView);
+onMoved(() => syncLists());
 for (const b of navButtons) b.onclick = () => showView(b.dataset.view);
 $('mini-track').onclick = () => { showView('now'); navButtons[0].focus(); };
 
@@ -52,13 +54,13 @@ $('players').onclick = () => openMenu($('players'), [
 
 async function syncLists() {
   const d = current();
-  if (!d || lists.busy) return;
+  if (!d || lists.busy || lists.moving) return;
   const changed = lists.udn !== d.udn || ['playlist', 'radio', 'pins'].some((k) => lists.rev[k] !== d.rev[k]);
   if (!changed) return;
   lists.busy = true;
   try {
     const next = await api.lists(d.udn);
-    if (state.selected === d.udn) {
+    if (state.selected === d.udn && !lists.moving) { // 讀取期間又移動了曲目就不用，移動完會再讀一次
       const before = { ...lists.rev, udn: lists.udn };
       Object.assign(lists, next, { udn: d.udn });
       const fresh = before.udn !== d.udn;
@@ -151,6 +153,9 @@ function openSettings() {
   $('auto-update').checked = s.autoUpdate;
   renderUpdate();
   $('volume-cap').value = s.volumeCap;
+  $('media-keys').checked = s.mediaKeys;
+  $('media-keys-busy').hidden = true;
+  if (s.mediaKeys && state.platform !== 'android') api.mediaKeysReady().then((ready) => { $('media-keys-busy').hidden = ready; }, () => {});
   $('theme').value = s.theme;
   $('language').value = s.language;
   $('linn-port').value = s.linnPort;
@@ -167,7 +172,7 @@ $('settings-form').addEventListener('submit', async (e) => {
   try {
     state.settings = await api.saveSettings({
       scanRanges: $('ranges').value.split(/[\n,;]+/), scanOnStart: $('scan-on-start').checked, linnOnly: $('linn-only').checked, autoUpdate: $('auto-update').checked,
-      volumeCap: $('volume-cap').value, theme: $('theme').value, language: $('language').value, linnPort: $('linn-port').value, eventPort: $('event-port').value, castPort: $('cast-port').value, castMode: $('cast-mode').value, songcastLatency: $('songcast-latency').value,
+      volumeCap: $('volume-cap').value, mediaKeys: $('media-keys').checked, theme: $('theme').value, language: $('language').value, linnPort: $('linn-port').value, eventPort: $('event-port').value, castPort: $('cast-port').value, castMode: $('cast-mode').value, songcastLatency: $('songcast-latency').value,
     });
   } catch (err) {
     $('settings-error').textContent = err.message;
@@ -212,6 +217,7 @@ api.on('devices', (devices) => { state.devices = devices; checkCast(); render();
 api.on('cast', castChanged);
 api.on('servers', (servers) => { state.servers = servers; renderServers(); renderSystem(); });
 api.on('schedules', (schedules) => { state.schedules = schedules; renderSchedules(); });
+api.on('media-key', pressMediaKey);
 api.on('scan', (scan) => { state.scan = scan; renderScan(); });
 
 Object.assign(state, await api.state(), { selected: '' });

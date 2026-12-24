@@ -75,6 +75,9 @@ function decodeIdArray(base64) {
   return ids;
 }
 
+const MOVE_AROUND_LIMIT = 50; // 每首要三個指令，太遠會等很久
+const STALE_MS = 10000; // 移動曲目後，多久內收到的清單可能還是舊的
+
 class LinnDevice extends EventEmitter {
   /**
    * @param location 裝置描述檔網址
@@ -93,6 +96,8 @@ class LinnDevice extends EventEmitter {
     this.presets = new Map();
     this.pins = [];
     this.rev = { playlist: 0, radio: 0, pins: 0 };
+    this.moves = 0;
+    this.replaced = new Map(); // 剛被刪除或取代的曲目代號 → 時間
     this.loading = {};
     this.timeAt = 0;
     this.failures = 0;
@@ -227,10 +232,12 @@ class LinnDevice extends EventEmitter {
   // ---- 輪詢 ---------------------------------------------------------------
 
   async #read(service, action, map) {
+    const moves = this.moves;
     const out = await this.#call(service, action, undefined, { timeout: POLL_TIMEOUT });
     const props = {};
     for (const [arg, variable] of Object.entries(map)) if (arg in out) props[variable] = out[arg];
     if (action === 'Counters') await this.#readInfo(props);
+    if (service === 'Playlist' && moves !== this.moves) delete props.IdArray; // 讀取期間移動過曲目，順序已經過時
     this.#apply(service, props);
   }
 
@@ -318,6 +325,10 @@ class LinnDevice extends EventEmitter {
   // ---- 狀態 ---------------------------------------------------------------
 
   #apply(service, next) {
+    if (service === 'Playlist' && 'IdArray' in next && this.#isStale(next.IdArray)) {
+      next = { ...next };
+      delete next.IdArray;
+    }
     const current = (this.props[service] ??= {});
     const changed = new Set();
     for (const [k, v] of Object.entries(next)) if (current[k] !== v) { current[k] = v; changed.add(k); }
@@ -628,18 +639,73 @@ class LinnDevice extends EventEmitter {
     return true;
   }
 
-  removeTrack(id) { return this.#act('Playlist', 'DeleteId', { Value: int(id) }); }
-  clearPlaylist() { return this.#act('Playlist', 'DeleteAll'); }
+  async removeTrack(id) {
+    await this.#call('Playlist', 'DeleteId', { Value: int(id) });
+    this.replaced.set(int(id), Date.now());
+    await this.#refreshQueue();
+  }
 
-  /** 把曲目移到 afterId 之後(0 = 最前面）。Playlist:1 沒有 Move，改為插入再刪除。 */
+  /** 變更佇列後直接讀回新的清單，不等輪詢。 */
+  async #refreshQueue() {
+    this.moves++;
+    await this.#read('Playlist', 'IdArray', { Array: 'IdArray' }).catch((e) => this.log(e.message));
+    this.#nudge();
+  }
+
+  async clearPlaylist() {
+    await this.#call('Playlist', 'DeleteAll');
+    await this.#refreshQueue();
+  }
+
+  /** 含有剛被刪除或取代的代號，就是變更完成前的清單，畫面不能退回去。 */
+  #isStale(array) {
+    const now = Date.now();
+    for (const [id, at] of this.replaced) if (now - at > STALE_MS) this.replaced.delete(id);
+    return this.replaced.size > 0 && decodeIdArray(array).some((id) => this.replaced.has(id));
+  }
+
+  /**
+   * 把曲目移到 afterId 之後(0 = 最前面）。Playlist:1 沒有 Move，改為插入再刪除，曲目的代號會跟著改變。
+   * 完成時 lists() 已經是新的順序；拒絕事件訂閱的播放器（例如在其他網段）要是等輪詢，下一次移動會用到舊代號。
+   * @returns { 舊代號: 新代號 }
+   */
   async moveTrack(id, afterId) {
-    if (this.svc('Playlist')?.version >= 2) return this.#act('Playlist', 'Move', { Value: int(id), AfterId: int(afterId) });
-    if (int(id) === int(this.prop('Playlist', 'Id')) && this.transport.live) {
-      throw fail('這個韌體版本無法移動正在播放的曲目，請改為移動其他曲目');
+    [id, afterId] = [int(id), int(afterId)];
+    const renamed = {};
+    const known = new Map(this.tracks);
+    this.moves++;
+    try {
+      if (this.svc('Playlist')?.version >= 2) await this.#call('Playlist', 'Move', { Value: id, AfterId: afterId });
+      else if (id === int((await this.#call('Playlist', 'Id')).Value)) await this.#moveAround(id, afterId, renamed); // 輪詢的值可能過時，直接問
+      else await this.#reinsert(id, afterId, renamed);
+    } finally {
+      for (const [old, now] of Object.entries(renamed)) if (known.has(int(old))) this.tracks.set(now, known.get(int(old))); // 曲名不必重讀
+      await this.#refreshQueue();
     }
-    const { Uri, Metadata } = await this.#call('Playlist', 'Read', { Id: int(id) });
-    await this.#call('Playlist', 'Insert', { AfterId: int(afterId), Uri, Metadata });
-    return this.#act('Playlist', 'DeleteId', { Value: int(id) });
+    return renamed;
+  }
+
+  /** @returns 曲目的新代號，也記在 renamed */
+  async #reinsert(id, afterId, renamed) {
+    const { Uri, Metadata } = await this.#call('Playlist', 'Read', { Id: id });
+    const now = int((await this.#call('Playlist', 'Insert', { AfterId: afterId, Uri, Metadata })).NewId);
+    await this.#call('Playlist', 'DeleteId', { Value: id });
+    this.replaced.set(id, Date.now());
+    renamed[id] = now;
+    return now;
+  }
+
+  /** 刪除正在播放的曲目會中斷播放，所以改成把它和目的地之間的曲目搬到另一側，結果的順序相同。 */
+  async #moveAround(id, afterId, renamed) {
+    const ids = decodeIdArray((await this.#call('Playlist', 'IdArray')).Array).filter(Boolean);
+    const from = ids.indexOf(id);
+    const to = afterId ? ids.indexOf(afterId) : -1;
+    if (from < 0 || (afterId && to < 0)) throw fail('播放佇列剛剛變更過，請再試一次');
+    const between = to > from ? ids.slice(from + 1, to + 1) : ids.slice(to + 1, from);
+    if (between.length > MOVE_AROUND_LIMIT && !this.transport.live) return this.#reinsert(id, afterId, renamed);
+    if (between.length > MOVE_AROUND_LIMIT) throw fail('這台播放器無法把正在播放的曲目一次移動超過 {0} 首的距離', MOVE_AROUND_LIMIT);
+    let after = to > from ? ids[from - 1] ?? 0 : id;
+    for (const other of between) after = await this.#reinsert(other, after, renamed);
   }
 
   /**
@@ -649,6 +715,30 @@ class LinnDevice extends EventEmitter {
   async addTracks(tracks, mode = 'end') {
     const list = tracks.filter((t) => /^https?:\/\//i.test(t.uri || ''));
     if (!list.length) throw fail('沒有可播放的曲目');
+    return this.#insert(list, mode);
+  }
+
+  /** 佇列目前的曲目與完整的中繼資料，供儲存。直接向裝置讀取，不用快取。 */
+  async queueTracks() {
+    if (!this.has('Playlist')) throw fail('這台裝置沒有播放佇列');
+    const ids = decodeIdArray((await this.#call('Playlist', 'IdArray')).Array).filter(Boolean);
+    const found = new Map();
+    for (let i = 0; i < ids.length; i += 50) {
+      const out = await this.#call('Playlist', 'ReadList', { IdList: ids.slice(i, i + 50).join(' ') }, { timeout: 15000 });
+      for (const e of xml.findAll(xml.parse(out.TrackList), 'Entry')) {
+        found.set(int(xml.childText(e, 'Id')), { uri: xml.childText(e, 'Uri'), metadata: xml.child(e, 'Metadata')?.text || '' });
+      }
+    }
+    return ids.flatMap((id) => found.get(id) ?? []); // 讀取途中被移除的曲目就略過
+  }
+
+  /** 放回先前存下的曲目。內容來自播放器自己，所以也接受 TIDAL、Qobuz 等不是 http 的位址。 */
+  async restoreQueue(tracks, mode) {
+    if (!tracks.length) throw fail('沒有可播放的曲目');
+    return this.#insert(tracks, mode);
+  }
+
+  async #insert(list, mode) {
     if (!this.has('Playlist')) throw fail('這台裝置沒有播放佇列');
     if (mode === 'replace') await this.#call('Playlist', 'DeleteAll');
     // 直接向裝置讀取目前清單，避免事件延遲造成 AfterId 失效。
@@ -670,7 +760,7 @@ class LinnDevice extends EventEmitter {
       added++;
     }
     if (mode === 'now' || mode === 'replace') await this.#call('Playlist', 'SeekId', { Value: first });
-    this.#nudge();
+    await this.#refreshQueue();
     return { added, total: list.length };
   }
 

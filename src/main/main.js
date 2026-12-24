@@ -3,9 +3,10 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 const electron = require('electron');
-const { app, BrowserWindow, ipcMain, Menu, nativeTheme, Notification, powerSaveBlocker, screen, session, shell, Tray } = electron;
+const { app, BrowserWindow, globalShortcut, ipcMain, Menu, nativeTheme, Notification, powerSaveBlocker, screen, session, shell, Tray } = electron;
 const { Controller } = require('../core/controller');
 const { PlayerPage } = require('../core/playerpage');
+const { SavedQueues } = require('../core/queues');
 const { Scheduler } = require('../core/scheduler');
 const { Settings } = require('../core/settings');
 const youtube = require('../core/youtube');
@@ -20,6 +21,7 @@ let win;
 let controller;
 let settings;
 let scheduler;
+let queues;
 let tray;
 let blocker;
 let backgroundNoticeShown = false;
@@ -59,7 +61,9 @@ function createWindow() {
       enableBlinkFeatures: 'LangAttributeAwareFormControlUI' },
   });
   win.once('ready-to-show', () => win.show());
-  win.on('closed', () => { win = null; endPlayback(); });
+  win.on('closed', () => { win = null; syncMediaKeys(); endPlayback(); });
+  win.on('focus', syncMediaKeys); // 先前被其他程式占用的話，再試一次
+  syncMediaKeys();
   win.webContents.on('render-process-gone', endPlayback);
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
@@ -67,6 +71,20 @@ function createWindow() {
   sites.attach(win);
   win.loadFile(PAGE);
 }
+
+// ---- 鍵盤媒體鍵 ------------------------------------------------------------
+
+const MEDIA_KEYS = { MediaPlayPause: 'toggle', MediaNextTrack: 'next', MediaPreviousTrack: 'previous' };
+
+/** 媒體鍵同時只能給一個程式用，所以只在視窗開著時占用；只剩排程在背景執行時就還給其他程式。 */
+function syncMediaKeys() {
+  const on = Boolean(win) && settings.get('mediaKeys');
+  for (const [key, act] of Object.entries(MEDIA_KEYS)) {
+    if (!on) globalShortcut.unregister(key);
+    else if (!globalShortcut.isRegistered(key)) globalShortcut.register(key, () => send('media-key', act));
+  }
+}
+const mediaKeysReady = () => Object.keys(MEDIA_KEYS).every((key) => globalShortcut.isRegistered(key));
 
 /** 輸入欄位的右鍵選單；Electron 本身沒有提供。 */
 function showEditMenu({ isEditable, editFlags, menuSourceType, x, y }) {
@@ -210,6 +228,12 @@ const handlers = {
   peek: (udn, id) => controller.server(udn).peek(id),
   search: (udn, text, start) => controller.server(udn).search(text, start),
   enqueue: (device, server, items, mode) => controller.enqueue(device, server, items, mode),
+  queueList: () => queues.list(),
+  queueSave: async (udn, name, id) => queues.save(name, await controller.queueTracks(udn), id),
+  queueLoad: (udn, id, mode) => controller.restoreQueue(udn, queues.tracks(id), mode),
+  queueRename: (id, name) => queues.rename(id, name),
+  queueRemove: (id) => queues.remove(id),
+  mediaKeysReady,
   reload: async () => { await endPlayback(); win?.webContents.reload(); }, // 頁面自己不能換頁（見 will-navigate）
   playerOpen: () => playerPage.ensure(),
   playerSend: (message) => playerPage.send(message),
@@ -251,6 +275,7 @@ const handlers = {
     const saved = settings.update(patch);
     nativeTheme.themeSource = saved.theme;
     applyLanguage();
+    syncMediaKeys();
     syncBackground();
     send('schedules', scheduleState());
     send('devices', controller.deviceList());
@@ -295,6 +320,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on('second-instance', () => { if (scheduler) createWindow(); });
   app.setAppUserModelId('local.linn-ds-controller'); // Windows 通知需要
   settings = new Settings(path.join(app.getPath('userData'), 'settings.json'));
+  queues = new SavedQueues(path.join(app.getPath('userData'), 'queues'));
   applyLanguage();
   // 日期欄位的提示字由 Chromium 提供，只能在啟動時決定語言；其他文字都能隨時切換。
   app.commandLine.appendSwitch('lang', getLanguage() === 'en' ? 'en-GB' : 'zh-TW');

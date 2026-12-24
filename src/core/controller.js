@@ -208,8 +208,7 @@ class Controller extends EventEmitter {
   }
 
   async command(udn, name, args = []) {
-    const d = this.device(udn);
-    if (!d.online) throw fail('播放器目前離線');
+    const d = this.#onlineDevice(udn);
     if (name === 'setVolume' || name === 'stepVolume' || name === 'setMute') {
       const v = this.volumeDevice(udn);
       if (!v) throw fail('這台播放器沒有音量控制，請使用擴大機調整');
@@ -222,8 +221,7 @@ class Controller extends EventEmitter {
 
   /** 把電腦的聲音送到播放器。待機時先喚醒，並調回待機前的音量（LINN 喚醒時會改成預設值）。 */
   async castStart(udn) {
-    const d = this.device(udn);
-    if (!d.online) throw fail('播放器目前離線');
+    const d = this.#onlineDevice(udn);
     const { standby } = d.snapshot();
     // Songcast 延遲低；舊機種沒有 Songcast 音源時改當成網路電台播放。
     const songcast = this.settings.get('castMode') === 'songcast' && d.has('Receiver') && d.sources.some((s) => s.type === 'Receiver');
@@ -263,6 +261,17 @@ class Controller extends EventEmitter {
   serverList() {
     return [...this.servers.values()].map((s) => s.snapshot()).sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant'));
   }
+
+  #onlineDevice(udn) {
+    const d = this.device(udn);
+    if (!d.online) throw fail('播放器目前離線');
+    return d;
+  }
+
+  queueTracks(udn) { return this.#onlineDevice(udn).queueTracks(); }
+
+  /** mode：replace 取代目前的佇列並播放、end 加到最後 */
+  restoreQueue(udn, tracks, mode) { return this.#onlineDevice(udn).restoreQueue(tracks, mode === 'replace' ? 'replace' : 'end'); }
 
   /** 把音樂庫項目送到播放器；資料夾會展開成其中的曲目。 */
   async enqueue(deviceUdn, serverUdn, items, mode) {

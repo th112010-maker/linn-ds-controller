@@ -1,8 +1,9 @@
 // 播放畫面、右側的播放器資訊與佇列、底部音量列、控制頁。
-import { $, el, icon, iconButton, setIcon, setText, setLabel, clock, syncRange, confirm, fillRows, showImage, row, openMenu } from './ui.js';
+import { $, el, icon, iconButton, setIcon, setText, setLabel, clock, syncRange, confirm, fillRows, showImage, row, openMenu, run } from './ui.js';
 import { t } from './i18n.js';
 import { api, state, lists, current, command, statusOf } from './state.js';
 import { castingTo } from './cast.js';
+import { cancelDrag, grip, sortable } from './reorder.js';
 
 const dragging = new Set();
 const acts = (name) => document.querySelectorAll(`[data-act="${name}"]`);
@@ -198,30 +199,97 @@ export function renderQueue() {
   const full = state.view === 'queue';
   $('side').hidden = full;
   const tracks = lists.playlist;
-  const move = (i, step) => command('moveTrack', tracks[i].id, step < 0 ? tracks[i - 2]?.id || 0 : tracks[i + 1]?.id);
-  const remove = (track) => command('removeTrack', track.id);
+  const key = queueKey();
+  if (key === shownQueue) { markQueue(); return; } // 拖曳後畫面已經是新的順序，不必整份重畫
+  shownQueue = key;
+  cancelDrag();
+  // 曲目的代號移動後可能改變（見 placeTrack），所以都從那一列目前的 data-id 讀取。
+  const move = (r, step) => {
+    const spot = step < 0 ? r.previousElementSibling : r.nextElementSibling?.nextElementSibling ?? null;
+    if (r.parentElement.moveBefore) r.parentElement.moveBefore(r, spot); else r.parentElement.insertBefore(r, spot); // 較舊的 Android 沒有 moveBefore
+    placeTrack(r.dataset.id, spot?.dataset.id || '');
+  };
+  const play = (r) => command('playTrack', Number(r.dataset.id));
+  const remove = (r) => command('removeTrack', Number(r.dataset.id));
   fillRows($(full ? 'queue-rows' : 'side-rows'), tracks.map((track, i) => {
     const first = i === 0;
     const last = i === tracks.length - 1;
     const r = row({
-      id: track.id, number: i + 1, title: track.title, art: track.art, label: t('播放'), onclick: () => command('playTrack', track.id),
+      id: track.id, number: i + 1, title: track.title, art: track.art, label: t('播放'), onclick: () => play(r),
       detail: [track.artist, full && track.album !== track.title ? track.album : ''].filter(Boolean).join(' · '), time: full ? track.duration : 0,
       tools: full ? [
-        Object.assign(iconButton('up', t('上移'), () => move(i, -1), { action: 'up' }), { disabled: first }),
-        Object.assign(iconButton('down', t('下移'), () => move(i, 1), { action: 'down' }), { disabled: last }),
-        iconButton('close', t('從佇列移除'), () => remove(track), { action: 'remove' }),
+        Object.assign(iconButton('up', t('上移'), () => move(r, -1), { action: 'up' }), { disabled: first }),
+        Object.assign(iconButton('down', t('下移'), () => move(r, 1), { action: 'down' }), { disabled: last }),
+        iconButton('close', t('從佇列移除'), () => remove(r), { action: 'remove' }),
       ] : [iconButton('more', t('「{0}」的更多動作', track.title), (e) => openMenu(e.currentTarget, [
-        { text: t('播放'), icon: 'play', onclick: () => command('playTrack', track.id) },
-        { text: t('上移'), icon: 'up', disabled: first, onclick: () => move(i, -1) },
-        { text: t('下移'), icon: 'down', disabled: last, onclick: () => move(i, 1) },
-        { text: t('從佇列移除'), icon: 'close', onclick: () => remove(track) },
+        { text: t('播放'), icon: 'play', onclick: () => play(r) },
+        { text: t('上移'), icon: 'up', disabled: !r.previousElementSibling, onclick: () => move(r, -1) },
+        { text: t('下移'), icon: 'down', disabled: !r.nextElementSibling, onclick: () => move(r, 1) },
+        { text: t('從佇列移除'), icon: 'close', onclick: () => remove(r) },
       ]), { action: 'more' })],
     });
     r.firstChild.append(bars());
+    if (state.platform !== 'android') r.prepend(grip(t('拖曳調整順序')));
     return r;
   }));
   markQueue(true);
 }
+
+let shownQueue = '';
+const queueKey = () => JSON.stringify([state.view === 'queue', lists.udn, lists.playlist]);
+
+const queueBox = () => $(state.view === 'queue' ? 'queue-rows' : 'side-rows');
+const rowOf = (id) => [...queueBox().children].find((r) => r.dataset.id === String(id));
+
+let moves = Promise.resolve();
+let moved = () => {};
+export const onMoved = (fn) => { moved = fn; };
+
+/**
+ * 先照新的順序顯示，再通知播放器；失敗就恢復原狀。一次只送一個，等前一個完成才送下一個：
+ * 舊版的服務移動後會換掉曲目的代號，太早送就會用到舊的。期間不接收播放器的清單（lists.moving），才不會閃過搬到一半的樣子。
+ */
+function placeTrack(id, beforeId) {
+  const { udn, playlist: old } = lists;
+  const track = old.find((x) => String(x.id) === id);
+  const next = old.filter((x) => x !== track);
+  const at = beforeId ? next.findIndex((x) => String(x.id) === beforeId) : next.length;
+  const after = next[at - 1];
+  next.splice(at, 0, track);
+  lists.playlist = next;
+  shownQueue = queueKey();
+  [...queueBox().children].forEach((r, i) => {
+    setText(r.querySelector('.num'), String(i + 1));
+    const [up, down] = ['up', 'down'].map((x) => r.querySelector(`[data-action="${x}"]`));
+    if (!up) return;
+    const focused = document.activeElement;
+    up.disabled = i === 0;
+    down.disabled = i === next.length - 1;
+    if (focused === up && up.disabled) down.focus(); else if (focused === down && down.disabled) up.focus();
+  });
+  document.ariaNotify?.(t('「{0}」移到第 {1} 首', track.title, at + 1));
+  lists.moving = (lists.moving || 0) + 1;
+  moves = moves.then(async () => {
+    const renamed = await run(api.command(udn, 'moveTrack', [track.id, after?.id || 0]).then((x) => x || {}));
+    const last = !--lists.moving;
+    if (renamed !== undefined) {
+      const same = shownQueue === queueKey();
+      for (const x of old) {
+        const now = renamed?.[x.id];
+        if (!now) continue;
+        const r = lists.udn === udn && rowOf(x.id);
+        x.id = now;
+        if (r) r.dataset.id = now;
+      }
+      if (same) shownQueue = queueKey();
+    } else if (lists.udn === udn) {
+      lists.rev.playlist = -1; // 重新向播放器取得實際的順序
+      if (last) { lists.playlist = old; renderQueue(); }
+    }
+    if (last) moved();
+  });
+}
+for (const id of ['queue-rows', 'side-rows']) sortable($(id), placeTrack);
 
 let shownTrack = null;
 export function markQueue(force = false) {
@@ -234,7 +302,8 @@ export function markQueue(force = false) {
     const on = r.dataset.id === id;
     if (on) now = r;
     r.classList.toggle('current', on);
-    if (on) r.firstChild.setAttribute('aria-current', 'true'); else r.firstChild.removeAttribute('aria-current');
+    const main = r.querySelector('.main'); // 第一個子元素可能是拖曳用的把手
+    if (on) main.setAttribute('aria-current', 'true'); else main.removeAttribute('aria-current');
   }
   // 換曲或換播放器時捲到目前的曲目；使用者正在操作清單時不要搶走捲動位置。
   const key = `${state.selected}/${id}/${box.id}`;
@@ -248,6 +317,7 @@ export function markQueue(force = false) {
   const count = d?.playlist.count || 0;
   for (const p of document.querySelectorAll('.queue-count')) setText(p, count ? t('{0} 首', count) : '');
   for (const b of document.querySelectorAll('.queue-clear')) b.hidden = !count;
+  $('queue-save').hidden = !count;
   for (const p of document.querySelectorAll('.queue-hint')) {
     p.hidden = count > 0;
     setText(p, d ? t('佇列是空的。從音樂庫選擇曲目，就會出現在這裡。') : t('選擇播放器後，這裡會顯示播放佇列。'));
@@ -339,6 +409,12 @@ slider($('seek'), {
   onInput: (v) => { setText($('elapsed'), clock(v)); $('seek').setAttribute('aria-valuetext', clock(v)); },
   onCommit: (v) => command('seek', v),
 });
+
+/** 鍵盤的媒體鍵由主程序接收，效果和畫面上的按鈕相同，所以播放 YouTube 時也適用。 */
+export function pressMediaKey(name) {
+  const button = acts(name)[0];
+  if (current() && !button.disabled) button.click();
+}
 
 document.addEventListener('keydown', (e) => {
   if (!current() || document.querySelector('dialog[open]') || $('menu').matches(':popover-open') || e.target.matches('input, textarea, select')) return;

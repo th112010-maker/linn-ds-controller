@@ -376,6 +376,21 @@ body:has(#site:not([hidden])) #toasts { width: 280px; right: 10px; } /* 不能�
 .bars span:nth-child(4) { height: 85%; }
 .row.current .bars { display: flex; }
 
+/* 拖曳調整佇列的順序（reorder.js） */
+.sortable { position: relative; }
+.grip { flex: none; align-self: stretch; width: 26px; margin-right: -8px; display: grid; place-items: center; color: var(--dim); opacity: 0.45; cursor: grab; touch-action: none; user-select: none; }
+.grip svg { width: 17px; height: 17px; }
+.row:is(:hover, .lifted) .grip { opacity: 1; }
+.compact .grip { width: 20px; }
+.dragging, .dragging * { cursor: grabbing !important; }
+.row.lifted { position: relative; z-index: 2; content-visibility: visible; background: var(--raised); box-shadow: 0 6px 18px rgb(0 0 0 / 0.45); pointer-events: none; }
+.sortable[data-drop]::after { content: ""; position: absolute; z-index: 3; inset-inline: 8px; top: calc(var(--drop-y) - 1px); height: 2px; border-radius: 1px; background: var(--accent); pointer-events: none; }
+#queue-list { overflow: hidden; }
+#queue-list[open] { display: flex; }
+#queue-list > div { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+#queue-list-rows { overflow-y: auto; min-height: 0; margin-inline: -10px; }
+#queue-list-hint { padding: 0; }
+
 /* ---- 右側 ---- */
 .side { grid-area: side; display: flex; flex-direction: column; gap: 12px; padding: 12px 12px 12px 0; min-height: 0; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
@@ -383,7 +398,7 @@ body:has(#site:not([hidden])) #toasts { width: 280px; right: 10px; } /* 不能�
 .side-closed .side > .card { display: none; }
 .rail { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; }
 #rail-text { min-height: 0; writing-mode: vertical-rl; color: var(--dim); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-[data-platform="android"] .side-toggle { display: none; }
+[data-platform="android"] :is(.side-toggle, .desktop-only) { display: none; }
 .card-head { display: flex; align-items: center; gap: 8px; padding: 10px 10px 8px 16px; }
 .card-head h2 { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .device { flex: none; padding-bottom: 12px; }

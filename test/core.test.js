@@ -260,12 +260,53 @@ for (const playlistVersion of [1, 2]) {
     await until(() => titles() === 'Blue in Green,月光', '刪除');
     await cmd('playTrack', d.tracks[1].id);
     await until(() => c.snapshot(d.udn).track.title === '月光', '指定播放');
+    // 移動正在播放的曲目：順序改變，但同一首繼續播放
+    const playing = d.tracks[1];
+    d.tracks.push(...['a', 'b', 'c'].map((x, i) => ({ ...playing, id: 900 + i, uri: `http://nas/${x}.flac` })));
+    d.set({});
+    const order = () => d.tracks.map((x) => (x.id === playing.id ? '播' : x.uri.at(-6)));
+    const [first] = d.tracks;
+    first.uri = 'http://nas/z.flac';
+    for (const [after, expected] of [['c', 'zabc播'], ['z', 'z播abc'], ['b', 'zab播c'], [0, '播zabc'], ['z', 'z播abc']]) {
+      await cmd('moveTrack', playing.id, after && d.tracks.find((x) => x.uri.at(-6) === after).id);
+      assert.equal(order().join(''), expected);
+      assert.deepEqual([d.s.id, d.s.state], [playing.id, 'Playing'], '播放不中斷');
+    }
     if (playlistVersion === 1) {
-      await assert.rejects(cmd('moveTrack', d.tracks[1].id, 0), /正在播放/);
-      assert.equal(d.tracks.length, 2);
+      d.tracks.push(...Array.from({ length: 60 }, (_, i) => ({ ...playing, id: 1000 + i })));
+      await assert.rejects(cmd('moveTrack', playing.id, 1059), /超過 50 首/);
+      await assert.rejects(cmd('moveTrack', playing.id, 7777), /剛剛變更過/);
     }
     await cmd('clearPlaylist');
     await until(() => titles() === '', '清空');
+  });
+}
+
+for (const playlistVersion of [1, 2]) {
+  test(`佇列:播放器拒絕事件訂閱時，移動完成後的清單就是新的(Playlist:${playlistVersion})`, async (t) => {
+    const { c, ds: [d], cmd } = await setup(t, [{ playlistVersion, events: 'refuse' }]);
+    const shown = () => c.device(d.udn).lists().playlist;
+    await until(() => shown().length === 3 && shown().every((x) => x.uri || x.title), '讀取佇列');
+    for (let i = 0; i < 6; i++) {
+      const list = shown();
+      await cmd('moveTrack', list[0].id, list[i % 2 ? 2 : 1].id); // 上一次一完成就用畫面上的代號再移動
+      assert.deepEqual(shown().map((x) => x.id), d.tracks.map((x) => x.id), `第 ${i + 1} 次`);
+      assert.ok(shown().every((x) => /Blue|What|月光/.test(x.title)), '曲名不必重讀');
+    }
+    // 換曲後畫面還沒更新，也要認得正在播放的曲目
+    await cmd('play');
+    d.s.id = d.tracks[1].id;
+    await cmd('moveTrack', d.tracks[1].id, 0);
+    assert.ok(d.tracks.some((x) => x.id === d.s.id), '正在播放的曲目沒有被刪除');
+    // 移除、清空、載入也一樣
+    const saved = await c.queueTracks(d.udn);
+    await cmd('removeTrack', d.tracks[2].id);
+    assert.equal(shown().length, 2);
+    await cmd('clearPlaylist');
+    assert.equal(shown().length, 0);
+    await c.restoreQueue(d.udn, saved, 'replace');
+    assert.deepEqual(shown().map((x) => x.id), d.tracks.map((x) => x.id));
+    assert.equal(shown().length, 3);
   });
 }
 

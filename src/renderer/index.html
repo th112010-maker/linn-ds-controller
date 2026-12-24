@@ -47,6 +47,8 @@
   <symbol id="i-check" viewBox="0 0 24 24" class="line"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
   <symbol id="i-input" viewBox="0 0 24 24" class="line"><path d="M13 5h6v14h-6M4 12h10M10.500 8.500L14 12l-3.500 3.500"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24" class="line"><path d="M12 4l2.400 5 5.600.7-4.100 3.800 1.100 5.500-5-2.700L7 19l1.100-5.500L4 9.700 9.600 9z"/></symbol>
+  <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.500"/><circle cx="15" cy="6" r="1.500"/><circle cx="9" cy="12" r="1.500"/><circle cx="15" cy="12" r="1.500"/><circle cx="9" cy="18" r="1.500"/><circle cx="15" cy="18" r="1.500"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24" class="line"><path d="M4.500 19.500l1-4.500L16 4.500l3.500 3.500L9 18.500zM13.500 7l3.500 3.500"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24" class="line"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-up" viewBox="0 0 24 24" class="line"><path d="M6 14.500l6-6 6 6"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24" class="line"><path d="M6 9.500l6 6 6-6"/></symbol>
@@ -223,7 +225,7 @@
     </section>
 
     <section class="view" id="view-queue" aria-labelledby="queue-title" hidden>
-      <div class="view-head"><h1 id="queue-title">播放佇列</h1><p class="queue-count dim"></p><button type="button" class="queue-clear">清空佇列</button></div>
+      <div class="view-head"><h1 id="queue-title">播放佇列</h1><p class="queue-count dim"></p><button type="button" class="desktop-only" id="queue-saved">已儲存的佇列</button><button type="button" class="desktop-only" id="queue-save" hidden>儲存佇列</button><button type="button" class="queue-clear">清空佇列</button></div>
       <div class="scroll"><ol class="rows" id="queue-rows"></ol><p class="hint queue-hint" hidden></p></div>
     </section>
 
@@ -353,6 +355,25 @@
   </form>
 </dialog>
 
+<dialog id="queue-list" aria-labelledby="queue-list-title">
+  <div class="stack-wide">
+    <h1 id="queue-list-title">已儲存的佇列</h1>
+    <p class="hint" id="queue-list-hint">還沒有儲存的佇列。在「播放佇列」頁按「儲存佇列」，就會出現在這裡。</p>
+    <ul class="rows" id="queue-list-rows"></ul>
+    <div class="actions"><button type="button" id="queue-list-close">關閉</button></div>
+  </div>
+</dialog>
+
+<dialog id="queue-name-dialog" aria-labelledby="queue-name-title">
+  <form id="queue-name-form" novalidate>
+    <h1 id="queue-name-title"></h1>
+    <div class="stack"><label for="queue-name">名稱</label><input id="queue-name" maxlength="80" autocomplete="off" aria-describedby="queue-name-help queue-name-error"></div>
+    <p class="help" id="queue-name-help">佇列存在這台電腦，只記錄曲目的位置，不會複製音樂檔案。</p>
+    <p class="error" id="queue-name-error" role="alert"></p>
+    <div class="actions"><button type="button" id="queue-name-cancel">取消</button><button type="submit" class="primary" id="queue-name-save">儲存</button></div>
+  </form>
+</dialog>
+
 <dialog id="album-edit" aria-labelledby="new-title">
   <form id="new-form" novalidate>
     <h1 id="new-title"></h1>
@@ -394,6 +415,11 @@
       <legend>播放與外觀</legend>
       <div class="field"><label for="volume-cap">音量上限</label><input type="number" id="volume-cap" min="1" max="100" aria-describedby="cap-help"></div>
       <p id="cap-help" class="help">從這個程式調整音量時不會超過此值，也不會超過播放器本身的上限。</p>
+      <div class="desktop-only">
+        <label class="check"><input type="checkbox" id="media-keys" aria-describedby="media-keys-help media-keys-busy"> 用鍵盤的媒體鍵控制播放器</label>
+        <p id="media-keys-help" class="help">播放／暫停、上一首、下一首，程式在背景時也有效。視窗開著時，其他程式收不到這些鍵。</p>
+        <p id="media-keys-busy" class="help" hidden>目前有其他程式占用媒體鍵，所以按了可能沒有反應。關掉那個程式，再回到這裡就會恢復。</p>
+      </div>
       <div class="field"><label for="theme">外觀</label>
         <select id="theme"><option value="dark">黑色機身</option><option value="light">銀色機身</option><option value="system">跟隨系統</option></select></div>
       <div class="field"><label for="language">語言</label>

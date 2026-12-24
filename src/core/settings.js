@@ -24,6 +24,7 @@ const DEFAULTS = {
   folderNames: 'short', // 檔案管理員的名稱：short 過長的截短成一行、full 換行顯示完整名稱
   treeWidth: 0, // 檔案管理員左側資料夾樹的寬度（像素）；0 表示依視窗大小自動決定
   sidePanel: 'open', // 右側的播放器與佇列：open 展開、closed 收成窄條，讓出寬度給音樂庫與 YouTube
+  mediaKeys: true, // 視窗開著時，用鍵盤的媒體鍵控制播放器（其他程式同時就收不到這些鍵）
   selected: '',
   known: [], // [{ udn, location, kind }]
   schedules: [],
@@ -68,6 +69,7 @@ const CHECK = {
   folderNames: (v) => (v === 'full' ? 'full' : 'short'),
   treeWidth: (v) => { const n = Math.round(Number(v)); return n >= 160 && n <= 640 ? n : 0; },
   sidePanel: (v) => (v === 'closed' ? 'closed' : 'open'),
+  mediaKeys: Boolean,
   selected: String,
   schedules: (v) => v.map(normalizeSchedule),
   skipDates: normalizeSkip,
