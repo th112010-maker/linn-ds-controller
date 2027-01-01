@@ -60,6 +60,7 @@ Download the Windows installer (64-bit) from this project's **Releases** page. M
 
 | Version | Highlights |
 | --- | --- |
+| 3.5.0 | "This computer" in the player menu: play your music library through the computer's own speakers, with its own queue and volume, even without a LINN player; YouTube sound stays on the computer while it is selected |
 | 3.4.0 | Control playback with the keyboard's media keys; drag tracks to reorder the queue, including the one that is playing; save queues and load them again; a notice when only part of a very large folder was added; quick moves in the queue no longer fail when the player is on another subnet |
 | 3.3.2 | Visual fixes: no more vertical line in the brushed metal of the Black finish; easier-to-read decibels in the Silver finish; shuffle and repeat appear only once on Now Playing; the search hint and the "On click" button in Music Library always fit; new screenshots in the README |
 | 3.3.1 | On Now Playing, all the browse tabs up to Pins stay visible at every window width, with the side panel open or hidden |
@@ -116,6 +117,8 @@ Choose the player at the top right. "On click", next to the search box in Music 
 - It plays the formats the built-in browser supports, such as FLAC, WAV, MP3, AAC and Ogg. DSD, ALAC and AIFF can't be played here; the app says so and moves on to the next track. TIDAL and Qobuz tracks in saved queues are skipped.
 - The sound goes through the Windows mixer, so it isn't bit-perfect. Use a LINN for serious listening.
 - The sound stops when you close the window (minimizing is fine), and the queue is not kept after the app quits; save it if you want it again. Radio, Pins and schedules are only available on LINN players.
+
+![The player menu with "This computer" selected and an album playing on the computer](docs/screenshots/en/this-computer.png)
 
 **Changing the order**: drag a track by the handle on its left. An orange line shows where it will go, and Esc cancels. This also works in the queue on the right. Without a mouse, use "Move up" and "Move down" on each track. On players whose firmware has the older queue service (such as the Majik DSM we tested), the track that is playing can move up to 50 places at a time.
 
