@@ -24,6 +24,7 @@ function whenText(ms) {
   return `${day} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
+const linns = () => state.devices.filter((d) => !d.local); // 「這台電腦」要開著視窗才有聲音，不能排程
 const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const roomName = (s) => state.devices.find((d) => d.udn === s.udn)?.room || s.room || t('未知的播放器');
 
@@ -92,13 +93,13 @@ const planField = (name) => $('plan-form').elements[name];
 const dayBoxes = [...$('plan-days').querySelectorAll('input')];
 
 function openPlan(s) {
-  const d = current();
+  const d = current()?.local ? linns()[0] : current();
   const onRadio = d?.sources[d.sourceIndex]?.type === 'Radio';
   editing = s || {
-    id: '', name: t('上班日音樂'), udn: state.selected, room: d?.room, days: [1, 2, 3, 4, 5], start: '09:00', end: '18:00', enabled: true, volume: null, endAction: 'stop',
+    id: '', name: t('上班日音樂'), udn: d?.udn || '', room: d?.room, days: [1, 2, 3, 4, 5], start: '09:00', end: '18:00', enabled: true, volume: null, endAction: 'stop',
     content: onRadio ? { type: 'radio', id: d.radio.currentId } : { type: 'playlist', from: 'first', repeat: true },
   };
-  const players = state.devices.map((x) => ({ udn: x.udn, text: x.online ? t('{0}（{1}）', x.room, x.modelName) : t('{0}（{1}），離線', x.room, x.modelName) }));
+  const players = linns().map((x) => ({ udn: x.udn, text: x.online ? t('{0}（{1}）', x.room, x.modelName) : t('{0}（{1}），離線', x.room, x.modelName) }));
   if (s && !players.some((p) => p.udn === s.udn)) players.unshift({ udn: s.udn, text: t('{0}，離線', s.room || t('未知的播放器')) });
   $('plan-title').textContent = s ? t('編輯排程') : t('新增排程');
   $('plan-name').value = editing.name;

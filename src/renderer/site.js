@@ -14,7 +14,8 @@ let connecting = false;
 let note = '';
 let changed = () => {};
 
-export const toLinn = () => state.castSupported && state.settings.castTo === 'linn';
+/** 選了「這台電腦」時，YouTube 的聲音也留在電腦。 */
+export const toLinn = () => state.castSupported && state.settings.castTo === 'linn' && !player()?.local;
 export const mode = () => state.settings.youtubeView;
 const tell = (action, value, name = active) => { api.siteAct(name, action, value).catch(() => {}); };
 const player = () => state.devices.find((d) => d.udn === state.selected);
@@ -58,7 +59,10 @@ export const site = {
   get now() { return active && media[active] ? { ...media[active], album: media[active].album || NAMES[active], note } : null; },
   get going() { return Boolean(site.now && site.now.status !== 'Paused'); },
   pause() { if (active) tell('pause'); },
-  resume() { if (toLinn() && !(castingTo(player()) && onAir(active))) connect(); else tell('play'); },
+  async resume() {
+    if (player()?.local && state.cast) await stopCast(); // 剛從 LINN 換成這台電腦
+    if (toLinn() && !(castingTo(player()) && onAir(active))) connect(); else tell('play');
+  },
   toggle() { if (site.going) site.pause(); else site.resume(); },
   next() { tell('next'); },
   previous() { tell('previous'); },
@@ -76,13 +80,13 @@ function heard(name, now, onStart) {
   }
   if (active !== name) return;
   if (now?.status === 'Playing') {
-    onStart();
+    onStart(before?.status !== 'Playing');
     if (connecting) tell('pause'); else if (toLinn() && !onAir(name)) connect();
   }
   if (!before || !now || ['title', 'artist', 'art', 'status', 'duration', 'volume', 'quiet'].some((k) => before[k] !== now[k])) changed();
 }
 
-/** @param fn 狀態改變時更新畫面 @param onStart 網站開始播放時，讓合輯停下來 */
+/** @param fn 狀態改變時更新畫面 @param onStart 網站播放時，讓合輯停下來；fresh 表示剛開始播 */
 export function watchSite(fn, onStart) {
   changed = fn;
   api.on('site', (m) => {

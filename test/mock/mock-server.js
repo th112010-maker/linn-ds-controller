@@ -41,14 +41,16 @@ class MockServer {
    * @param o.search 'full'、'limited'（不支援 upnp:artist）、'broken'（宣稱支援卻失敗）或 'none'（如同 Synology）
    * @param o.catalog 提供演出者、專輯等分類與封面，如同實際的 NAS
    * @param o.allMusic 根目錄是否有「所有音樂」資料夾
+   * @param o.audio (路徑) => { type, data } 曲目的音檔；沒有提供的回答 404。省略則不提供音檔
    */
-  constructor({ host = '127.0.0.1', name = '測試音樂庫', search = 'full', allMusic = false, catalog = false } = {}) {
-    Object.assign(this, { host, name, search, allMusic, catalog, calls: [], updateId: 1 });
+  constructor({ host = '127.0.0.1', name = '測試音樂庫', search = 'full', allMusic = false, catalog = false, audio } = {}) {
+    Object.assign(this, { host, name, search, allMusic, catalog, audio, calls: [], updateId: 1 });
     this.server = http.createServer((req, res) => {
       const chunks = [];
       req.on('data', (c) => chunks.push(c)).on('end', () => {
         const art = /^\/art\/(\d+)\.svg$/.exec(req.url);
         if (art) { res.setHeader('Content-Type', 'image/svg+xml'); return res.end(picture(Number(art[1]))); }
+        if (this.audio && req.url.startsWith('/t/')) return this.#sendAudio(req, res);
         if (req.method === 'GET') return res.end(this.#description());
         const call = xml.find(xml.parse(Buffer.concat(chunks).toString()), 'Body').children[0];
         const a = Object.fromEntries(call.children.map((c) => [c.name, c.text]));
@@ -70,6 +72,17 @@ class MockServer {
         return res.end(`<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><u:${call.name}Response xmlns:u="x"><Result>${xml.escape(`${ROOT}${page.join('')}</DIDL-Lite>`)}</Result><NumberReturned>${page.length}</NumberReturned><TotalMatches>${items.length}</TotalMatches><UpdateID>1</UpdateID></u:${call.name}Response></s:Body></s:Envelope>`);
       });
     });
+  }
+
+  #sendAudio(req, res) {
+    const file = this.audio(req.url);
+    if (!file) { res.statusCode = 404; return res.end(); }
+    const [, from, to] = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '') || [];
+    const end = to ? Number(to) + 1 : file.data.length;
+    res.writeHead(from ? 206 : 200, {
+      'Content-Type': file.type, 'Accept-Ranges': 'bytes', ...(from && { 'Content-Range': `bytes ${from}-${end - 1}/${file.data.length}` }),
+    });
+    return res.end(req.method === 'HEAD' ? undefined : file.data.subarray(Number(from || 0), end));
   }
 
   #track(n) {

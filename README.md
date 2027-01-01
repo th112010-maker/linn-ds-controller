@@ -4,7 +4,7 @@
 
 **English** | [繁體中文](README.zh-TW.md)
 
-A Windows desktop app for controlling LINN DS / DSM network music players. It can control LINN players on other subnets, play on a schedule, and send YouTube sound to your LINN.
+A Windows desktop app for controlling LINN DS / DSM network music players. It can control LINN players on other subnets, play on a schedule, and send YouTube sound to your LINN. It can also play your music library on the computer itself.
 
 It works through LINN's OpenHome (UPnP) services, across all ranges: Klimax, Akurate, Majik, Selekt, Sneaky and other DS and DSM players, as long as the firmware is Davaar or later. The app shows the features each player actually offers instead of relying on a list of models.
 
@@ -86,6 +86,7 @@ Download the Windows installer (64-bit) from this project's **Releases** page. M
 - Play, pause, previous and next, seek, repeat, shuffle, standby and source selection
 - Volume and mute, respecting the player's own limit, with an optional safety limit of your own
 - Queue: drag to reorder, remove and clear, and save queues to load again later
+- This computer as a player: play your music library through the computer's own speakers, without a LINN
 - Keyboard media keys: play/pause, previous and next (Windows)
 - Music library: browse UPnP music servers such as a NAS by artist, album, track, genre, playlist or folder, with search, play now, play next and add to queue. When the server cannot search by itself (for example Synology), the app reads the track list and searches it
 - Radio presets, Pins, and Songcast to follow another room
@@ -110,13 +111,19 @@ The app has these pages:
 
 Choose the player at the top right. "On click", next to the search box in Music Library and on Now Playing, decides whether clicking a track plays it now, plays it next or adds it to the queue. The button at the top right of the player card hides the panel on the right, leaving a narrow strip with the room and source, so Music Library and YouTube get more room; click the strip's button to show the panel again. The app remembers your choice. The app has two finishes inspired by the black and silver hi-fi players: Black (brushed metal, the default) and Silver (bead-blasted satin aluminium with a black glass display for the volume bar). Choose one, or Match system, under Settings › Appearance.
 
+**Playing on this computer**: "This computer" is always the last choice in the player menu at the top right. When it is selected, tracks from the music library play through the computer's own speakers or headphones, with the same queue, playback and volume controls, and YouTube sound stays on the computer too. LINN players are not affected.
+
+- It plays the formats the built-in browser supports, such as FLAC, WAV, MP3, AAC and Ogg. DSD, ALAC and AIFF can't be played here; the app says so and moves on to the next track. TIDAL and Qobuz tracks in saved queues are skipped.
+- The sound goes through the Windows mixer, so it isn't bit-perfect. Use a LINN for serious listening.
+- The sound stops when you close the window (minimizing is fine), and the queue is not kept after the app quits; save it if you want it again. Radio, Pins and schedules are only available on LINN players.
+
 **Changing the order**: drag a track by the handle on its left. An orange line shows where it will go, and Esc cancels. This also works in the queue on the right. Without a mouse, use "Move up" and "Move down" on each track. On players whose firmware has the older queue service (such as the Majik DSM we tested), the track that is playing can move up to 50 places at a time.
 
 ![The Queue page: drag handles on the left of each track, and the buttons for saving and loading queues](docs/screenshots/en/queue.png)
 
 **Saving a queue**: on the Queue page, choose "Save queue" and give it a name. Saving again under the same name updates it. "Saved queues" lets you play one (it replaces the current queue), add it to the end, rename it or delete it. Queues are saved on this computer. They store where each track is, not the music files, so an old queue may stop working if your music server changes its address or rebuilds its library. TIDAL and Qobuz tracks added from the Linn App are saved too, but playing them again hasn't been tested on a real player yet.
 
-**Media keys**: while the app's window is open (also when minimized), play/pause, previous and next on your keyboard control the selected LINN player, or YouTube while it plays. Other apps don't receive these keys during that time. To turn this off, go to Settings › Playback and appearance and clear "Control the player with the keyboard's media keys".
+**Media keys**: while the app's window is open (also when minimized), play/pause, previous and next on your keyboard control the selected player, or YouTube while it is sent to LINN. Other apps don't receive these keys during that time. To turn this off, go to Settings › Playback and appearance and clear "Control the player with the keyboard's media keys".
 
 ![The Silver finish](docs/screenshots/en/now-playing-silver.png)
 
@@ -277,6 +284,7 @@ The environment variable `LINN_DS_BROWSER` selects the browser used by "My album
 - `src/locales/en.json` The English dictionary. The code uses Traditional Chinese text directly as the key, so add the English text here whenever you add new text; `npm test` reports anything missing
 - `src/core/updater.js` checks GitHub for new versions and downloads and verifies the installer
 - `src/core/songcast.js` sends the sound to LINN over Songcast (OpenHome unicast) with low delay
+- `src/core/computer.js` is the "This computer" player: its queue and playing order; `src/renderer/computer.js` plays the sound
 - `src/core/caster.js` turns the sound into a stream LINN can play; `src/main/site.js` and `site-preload.js` are the YouTube website inside the app; `src/core/playerpage.js` and `src/player/` are the browser player window used by albums
 - `src/renderer/` The interface: `player.js` playback and queue, `reorder.js` drag to reorder, `queues.js` saved queues, `library.js` music browsing, `tree.js` folder tree, `schedule.js` schedules, `youtube.js` albums and video controls, `site.js` the website's placement and toolbar, `cast.js` sound capture, `update.js` update notices, `app.js` navigation and settings, `i18n.js` languages
 - `test/mock/` Simulated DS players and music servers

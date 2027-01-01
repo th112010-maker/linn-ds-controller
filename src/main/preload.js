@@ -5,8 +5,8 @@ const METHODS = ['state', 'lists', 'command', 'select', 'browse', 'search', 'cat
   'saveSchedule', 'enableSchedule', 'removeSchedule', 'runSchedule', 'saveSkipDates', 'setAutoStart',
   'playerOpen', 'playerSend', 'castStart', 'castStop', 'saveAlbums', 'youtubeParse', 'youtubeInfo', 'youtubeVideos',
   'siteShow', 'siteAct', 'siteClear', 'captureFrom', 'updateCheck', 'updateDownload', 'updateInstall', 'updateOpen',
-  'mediaKeysReady', 'queueList', 'queueSave', 'queueLoad', 'queueRename', 'queueRemove'];
-const EVENTS = ['devices', 'servers', 'scan', 'schedules', 'cast', 'player', 'site', 'update', 'media-key'];
+  'mediaKeysReady', 'queueList', 'queueSave', 'queueLoad', 'queueRename', 'queueRemove', 'computerReport'];
+const EVENTS = ['devices', 'servers', 'scan', 'schedules', 'cast', 'player', 'site', 'update', 'media-key', 'computer'];
 
 const api = Object.fromEntries(METHODS.map((name) => [name, async (...args) => {
   const r = await ipcRenderer.invoke(name, ...args);

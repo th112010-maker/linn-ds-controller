@@ -133,17 +133,17 @@ function renderDevice(d) {
   $('f-codec').title = sent ? t('由這台電腦送出，傳送時不再壓縮。YouTube 的聲音本身是有損壓縮。') : '';
   setText($('f-rate'), f?.bitRate ? `${Math.round(f.bitRate / 1000).toLocaleString()} kbps` : '—');
   setText($('f-firmware'), d?.firmware.version ? (d.firmware.latest ? t('{0}（最新版）', d.firmware.version) : d.firmware.version) : '—');
-  setText($('f-link'), !d ? '—' : d.online ? t('已連線 {0}', d.host) : t('離線'));
+  setText($('f-link'), !d ? '—' : d.online ? (d.local ? t('電腦的音效輸出') : t('已連線 {0}', d.host)) : t('離線'));
   $('f-link').classList.toggle('good', Boolean(d?.online));
-  $('f-link').parentElement.title = d?.online ? { events: t('播放器會即時通知變更'), polling: t('每秒讀取一次狀態'), mixed: t('每秒讀取一次狀態') }[d.updateMode] : '';
+  $('f-link').parentElement.title = d?.online && !d.local ? { events: t('播放器會即時通知變更'), polling: t('每秒讀取一次狀態'), mixed: t('每秒讀取一次狀態') }[d.updateMode] : '';
 
-  $('standby').hidden = !d;
+  $('standby').hidden = !d || Boolean(d.local);
   for (const b of acts('standby')) b.disabled = !d?.online;
   $('standby').setAttribute('aria-pressed', String(Boolean(d?.online && !d.standby)));
   setLabel($('standby'), d?.standby ? t('從待機喚醒') : t('進入待機'));
 
   setText($('players-name'), d ? `${d.room} · ${d.modelName || d.name}` : t('尚未選擇播放器'));
-  setText($('players-state'), d ? (d.online ? (d.standby ? t('待機') : t('已連線')) : t('離線')) : '');
+  setText($('players-state'), d ? (d.online ? (d.standby ? t('待機') : d.local ? '' : t('已連線')) : t('離線')) : '');
   $('players').querySelector('.dot').classList.toggle('on', Boolean(d?.online));
 }
 
@@ -168,6 +168,7 @@ function renderControl(d) {
       el('button', { type: 'button', class: 'main', disabled: !d.online, 'aria-pressed': String(s.index === d.sourceIndex), onclick: () => command('setSource', s.index), data: { action: 'main' } },
         icon(SOURCE_ICONS[s.type] || 'input'), el('span', {}, s.name), s.index === d.sourceIndex ? icon('check') : null))));
   }
+  $('power').hidden = Boolean(d.local);
   setText($('power-text'), d.standby ? t('「{0}」正在待機。', d.room) : t('「{0}」已開機。', d.room));
   setText($('power-button'), d.standby ? t('從待機喚醒') : t('進入待機'));
   renderGroup(d);

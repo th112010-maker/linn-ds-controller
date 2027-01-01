@@ -4,6 +4,7 @@ const { spawn } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 const electron = require('electron');
 const { app, BrowserWindow, globalShortcut, ipcMain, Menu, nativeTheme, Notification, powerSaveBlocker, screen, session, shell, Tray } = electron;
+const { ComputerDevice } = require('../core/computer');
 const { Controller } = require('../core/controller');
 const { PlayerPage } = require('../core/playerpage');
 const { SavedQueues } = require('../core/queues');
@@ -19,6 +20,7 @@ const PAGE_URL = pathToFileURL(PAGE).href;
 
 let win;
 let controller;
+let computer; // 「這台電腦」：用電腦的喇叭播放
 let settings;
 let scheduler;
 let queues;
@@ -61,10 +63,10 @@ function createWindow() {
       enableBlinkFeatures: 'LangAttributeAwareFormControlUI' },
   });
   win.once('ready-to-show', () => win.show());
-  win.on('closed', () => { win = null; syncMediaKeys(); endPlayback(); });
+  win.on('closed', () => { win = null; syncMediaKeys(); computer.detach(); endPlayback(); });
   win.on('focus', syncMediaKeys); // 先前被其他程式占用的話，再試一次
   syncMediaKeys();
-  win.webContents.on('render-process-gone', endPlayback);
+  win.webContents.on('render-process-gone', () => { computer.detach(); endPlayback(); });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   win.webContents.on('context-menu', (_e, params) => showEditMenu(params));
@@ -152,6 +154,16 @@ async function openPlayer(url) {
   await shell.openExternal(url);
 }
 
+/** 聲音由介面播放，所以視窗關閉就會停下；切換語言時介面重新載入，會從原本的位置接續。 */
+function setUpComputer() {
+  computer = new ComputerDevice({ volume: settings.get('computerVolume') });
+  controller.devices.set(computer.udn, computer);
+  computer.on('change', () => controller.emit('devices'));
+  computer.on('engine', (message) => send('computer', message));
+  computer.on('problem', (text) => send('computer', { cmd: 'problem', text }));
+  computer.on('volume', throttle(() => settings.update({ computerVolume: computer.volume }), 1000));
+}
+
 function setUpMedia() {
   const { defaultSession } = session;
   // 只有控制器自己的頁面能擷取聲音；影像用自己的視窗充數，介面拿到後立刻關掉，不會碰到螢幕內容。
@@ -233,6 +245,7 @@ const handlers = {
   queueLoad: (udn, id, mode) => controller.restoreQueue(udn, queues.tracks(id), mode),
   queueRename: (id, name) => queues.rename(id, name),
   queueRemove: (id) => queues.remove(id),
+  computerReport: (message) => computer.report(message),
   mediaKeysReady,
   reload: async () => { await endPlayback(); win?.webContents.reload(); }, // 頁面自己不能換頁（見 will-navigate）
   playerOpen: () => playerPage.ensure(),
@@ -330,6 +343,7 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(async () => {
     nativeTheme.themeSource = settings.get('theme');
     controller = new Controller(settings, { log: (m) => { if (!app.isPackaged) console.log(m); } });
+    setUpComputer();
     controller.on('devices', throttle(() => send('devices', controller.deviceList()), 80));
     controller.on('servers', throttle(() => send('servers', controller.serverList()), 80));
     controller.on('scan', throttle(() => send('scan', controller.scanState), 80));

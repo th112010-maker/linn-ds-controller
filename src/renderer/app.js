@@ -6,9 +6,11 @@ import { renderPlayer, renderTime, renderQueue, markQueue, renderClickAction, re
 import { renderServers, playerChanged, localListChanged, markRadio, onShowView } from './library.js';
 import { renderSchedules } from './schedule.js';
 import { castChanged } from './cast.js';
-import { checkCast, renderYouTube } from './youtube.js';
+import { checkCast, render as renderSound, renderYouTube } from './youtube.js';
 import { renderUpdate } from './update.js';
 import './queues.js';
+
+const linns = () => state.devices.filter((d) => !d.local); // 不含「這台電腦」
 
 // ---- 導覽 -----------------------------------------------------------------
 
@@ -42,6 +44,7 @@ function select(udn) {
   if (udn) run(api.select(udn));
   renderQueue();
   render();
+  renderSound(); // YouTube 的聲音跟著播放器走
   playerChanged();
 }
 
@@ -49,7 +52,7 @@ $('players').onclick = () => openMenu($('players'), [
   ...state.devices.map((d) => ({
     text: d.room, detail: [d.modelName || d.name, statusOf(d)].filter(Boolean).join(' · '), checked: d.udn === state.selected, onclick: () => select(d.udn),
   })),
-  { text: state.devices.length ? t('管理播放器…') : t('尋找或加入播放器…'), icon: 'speaker', onclick: () => showView('system') },
+  { text: linns().length ? t('管理播放器…') : t('尋找或加入播放器…'), icon: 'speaker', onclick: () => showView('system') },
 ]);
 
 async function syncLists() {
@@ -88,9 +91,9 @@ function renderSystem() {
       el('div', {}, el('b', {}, d.room), el('p', {}, [d.modelName || d.name, d.host, d.firmware.version ? t('韌體 {0}', d.firmware.version) : ''].filter(Boolean).join(' · ')),
         el('p', {}, [statusOf(d), playing].filter(Boolean).join(t('：')))),
       on ? el('span', { class: 'dim' }, t('使用中')) : button(t('切換到'), 'use', d.room, () => select(d.udn)),
-      button(t('移除'), 'remove', d.room, () => run(api.forget(d.udn))));
+      d.local ? null : button(t('移除'), 'remove', d.room, () => run(api.forget(d.udn))));
   }));
-  $('rooms-hint').hidden = state.devices.length > 0;
+  $('rooms-hint').hidden = linns().length > 0;
   fillRows($('servers'), state.servers.map((s) => el('li', { data: { id: s.udn } },
     el('div', {}, el('b', {}, s.name), el('p', {}, [s.modelName, s.host].filter(Boolean).join(' · '))),
     button(t('移除'), 'remove', s.name, () => run(api.forget(s.udn))))));
@@ -196,13 +199,14 @@ $('switch-language').onclick = async () => {
 $('settings-cancel').onclick = () => $('settings').close();
 $('open-settings').onclick = openSettings;
 $('welcome-settings').onclick = openSettings;
+$('welcome-computer').onclick = () => select(state.devices.find((d) => d.local).udn);
 
 // ---- 啟動 -----------------------------------------------------------------
 
 function render() {
   if (!current()) {
     const remembered = state.devices.find((d) => d.udn === state.settings.selected);
-    const next = remembered || state.devices.find((d) => d.online) || state.devices[0];
+    const next = remembered || linns().find((d) => d.online) || linns()[0]; // 「這台電腦」只在使用者自己選過時才自動選
     if (next) { select(next.udn); return; }
     if (state.selected) { select(''); return; }
   }

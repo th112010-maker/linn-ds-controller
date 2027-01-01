@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src http: https: data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src http: https: data:; media-src http: https:; base-uri 'none'; form-action 'none'">
 <title>LINN DS 控制器</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="metal.css">
@@ -124,7 +124,10 @@
           </div>
           <p class="error" id="quick-error" role="alert"></p>
         </form>
-        <button type="button" id="welcome-settings">設定要掃描的網段</button>
+        <div class="buttons">
+          <button type="button" id="welcome-settings">設定要掃描的網段</button>
+          <button type="button" class="desktop-only" id="welcome-computer">先用這台電腦播放</button>
+        </div>
       </div>
 
       <section class="browse" id="browse" aria-label="瀏覽音樂" hidden>
@@ -236,7 +239,7 @@
         <div id="control-body" hidden>
           <section class="block" aria-labelledby="sources-title"><h2 id="sources-title">音源</h2><ul class="tiles" id="sources"></ul></section>
           <section class="block" id="group" aria-labelledby="group-title"><h2 id="group-title">Songcast</h2><p class="help" id="group-text"></p><div class="buttons" id="group-buttons"></div></section>
-          <section class="block" aria-labelledby="power-title"><h2 id="power-title">電源</h2><p class="help" id="power-text"></p><div class="buttons"><button type="button" data-act="standby" id="power-button"></button></div></section>
+          <section class="block" id="power" aria-labelledby="power-title"><h2 id="power-title">電源</h2><p class="help" id="power-text"></p><div class="buttons"><button type="button" data-act="standby" id="power-button"></button></div></section>
         </div>
       </div>
     </section>

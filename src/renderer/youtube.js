@@ -2,7 +2,8 @@
 import { $, el, iconButton, setIcon, setLabel, setText, showImage, confirm, fillRows, openMenu, row, run, tile, toast } from './ui.js';
 import { t } from './i18n.js';
 import { api, state, takeover } from './state.js';
-import { castingTo, explainCastError, onCast, startCast, stopCast } from './cast.js';
+import { onComputerPlay, pauseComputer } from './computer.js';
+import { capturing, castingTo, explainCastError, onCast, startCast, stopCast } from './cast.js';
 import { mode, renderSite, setMode, site, syncMute, toLinn, watchSite } from './site.js';
 import { renderPlayer } from './player.js';
 
@@ -16,6 +17,7 @@ let shuffle = false;
 let idle;
 
 const currentItem = () => play && play.items[play.order[play.at]];
+const selected = () => state.devices.find((d) => d.udn === state.selected);
 const album = () => state.albums.find((a) => a.id === opened);
 
 // ---- 播放視窗 -------------------------------------------------------------
@@ -57,6 +59,7 @@ function stateChanged(code) {
     if (toLinn() && !state.cast?.connected) { tell('pause'); resume(); return; }
   }
   if (code === 3 && play.status === 'Paused') return; // 緩衝時按了暫停
+  if (code === 1) pauseComputer();
   play.status = { 1: 'Playing', 2: 'Paused', 3: 'Buffering' }[code] || play.status;
   render();
 }
@@ -94,8 +97,11 @@ const setOrder = (first) => {
 /** 先接好 LINN 再開始播，前奏才不會漏掉。 */
 async function connect() {
   play.note = '';
-  if (!toLinn()) return true;
-  Object.assign(play, { status: 'Waiting', note: castingTo(state.devices.find((d) => d.udn === state.selected)) ? '' : t('正在連接 LINN…') });
+  if (!toLinn()) {
+    if (state.cast && selected()?.local) await stopCast(); // 剛從 LINN 換成這台電腦
+    return true;
+  }
+  Object.assign(play, { status: 'Waiting', note: castingTo(selected()) ? '' : t('正在連接 LINN…') });
   render();
   try {
     await startCast();
@@ -169,7 +175,12 @@ onCast((what) => {
   syncMute();
   render();
 });
-watchSite(() => render(), () => { if (play) close(true); });
+watchSite(() => render(), (fresh) => { if (play) close(true); if (fresh && !toLinn()) pauseComputer(); });
+// 電腦的喇叭一次只放一個：播放音樂庫時，YouTube 先暫停。聲音已經單獨送到 LINN 的網站不受影響。
+onComputerPlay(() => {
+  if (state.cast?.connected && capturing() !== 'pc') return;
+  if (play) { if (play.status !== 'Paused') pause(); } else site.pause();
+});
 
 /** 播放器已經改放別的東西或進入待機，就不再傳送。 */
 let onAir = false;
@@ -314,8 +325,9 @@ export function renderYouTube() {
   $('youtube-hint').hidden = a ? a.items.length > 0 : state.albums.length > 0;
   setText($('youtube-hint'), a ? t('這個合輯還沒有影片。把 YouTube 影片或播放清單的網址貼到上面。') : t('還沒有合輯。按「新增合輯」，再貼上 YouTube 影片或播放清單的網址。'));
   $('cast-to').value = toLinn() ? 'linn' : 'pc';
-  $('cast-to').disabled = !state.castSupported;
-  $('cast-to').title = state.castSupported ? '' : t('目前只有 Windows 版能把電腦的聲音送到 LINN');
+  const local = selected()?.local;
+  $('cast-to').disabled = !state.castSupported || Boolean(local);
+  $('cast-to').title = local ? t('目前選擇的播放器是這台電腦。要送到 LINN，請先從右上角換成 LINN 播放器。') : state.castSupported ? '' : t('目前只有 Windows 版能把電腦的聲音送到 LINN');
   setText($('album-name'), a?.name || '');
   setText($('album-count'), a ? detail(a) : '');
   $('album-play').disabled = !a?.items.length;
@@ -463,7 +475,7 @@ $('cast-help-retry').onclick = () => { $('cast-help').close(); again(); };
 $('cast-help-pc').onclick = async () => { $('cast-help').close(); await setCastTo('pc'); again(); };
 for (const b of $('youtube-tabs').children) b.onclick = async () => { await setMode(b.dataset.key); renderYouTube(); };
 
-function render() {
+export function render() {
   syncMute(); // 聲音的來源可能剛換過
   renderYouTube();
   renderPlayer();

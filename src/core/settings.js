@@ -26,6 +26,7 @@ const DEFAULTS = {
   sidePanel: 'open', // 右側的播放器與佇列：open 展開、closed 收成窄條，讓出寬度給音樂庫與 YouTube
   mediaKeys: true, // 視窗開著時，用鍵盤的媒體鍵控制播放器（其他程式同時就收不到這些鍵）
   selected: '',
+  computerVolume: 50, // 用「這台電腦」播放時的音量
   known: [], // [{ udn, location, kind }]
   schedules: [],
   skipDates: [], // [{ from, to }] 不播放的日期
@@ -71,6 +72,7 @@ const CHECK = {
   sidePanel: (v) => (v === 'closed' ? 'closed' : 'open'),
   mediaKeys: Boolean,
   selected: String,
+  computerVolume: (v) => { const n = Math.round(Number(v)); return n >= 0 && n <= 100 ? n : 50; },
   schedules: (v) => v.map(normalizeSchedule),
   skipDates: normalizeSkip,
   scheduleRuns: (v) => ({ ...v }),

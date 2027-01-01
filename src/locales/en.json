@@ -543,5 +543,16 @@
   "正在用 Songcast 接收這台電腦的聲音。": "Receiving this computer’s sound over Songcast.",
   "正在用 Songcast 接收這支手機的聲音。": "Receiving this phone’s sound over Songcast.",
   "Songcast 延遲需介於 40 到 1000 毫秒": "The Songcast delay must be between 40 and 1000 ms",
-  "這台播放器不支援 Songcast": "This player doesn’t support Songcast"
+  "這台播放器不支援 Songcast": "This player doesn’t support Songcast",
+  "這台電腦": "This computer",
+  "電腦喇叭": "Computer speakers",
+  "電腦的音效輸出": "Computer audio output",
+  "先用這台電腦播放": "Play on this computer for now",
+  "連不到音樂伺服器，無法播放「{0}」。": "Can't play “{0}” because the music server isn't responding.",
+  "音樂伺服器上找不到「{0}」。": "“{0}” is no longer on the music server.",
+  "這台電腦無法播放「{0}」的音樂格式，可以改選 LINN 播放。": "This computer can't play the format of “{0}”. Choose a LINN player to play it.",
+  "有 {0} 首不是來自音樂伺服器（例如 TIDAL、Qobuz），這台電腦無法播放，已略過。": "Skipped {0} tracks that aren't from a music server (TIDAL or Qobuz, for example). This computer can't play them.",
+  "「這台電腦」沒有這個功能": "This computer doesn't support that",
+  "佇列是空的，請先從音樂庫選擇曲目": "The queue is empty. Choose something from the library first.",
+  "目前選擇的播放器是這台電腦。要送到 LINN，請先從右上角換成 LINN 播放器。": "This computer is the selected player. To send the sound to LINN, choose a LINN player at the top right first."
 }

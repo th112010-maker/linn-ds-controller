@@ -253,9 +253,10 @@ class Controller extends EventEmitter {
     return s;
   }
 
+  /** 依房間排序；「這台電腦」固定在最後。 */
   deviceList() {
     return [...this.devices.keys()].map((u) => this.snapshot(u)).filter(Boolean)
-      .sort((a, b) => a.room.localeCompare(b.room, 'zh-Hant') || a.name.localeCompare(b.name));
+      .sort((a, b) => Boolean(a.local) - Boolean(b.local) || a.room.localeCompare(b.room, 'zh-Hant') || a.name.localeCompare(b.name));
   }
 
   serverList() {
